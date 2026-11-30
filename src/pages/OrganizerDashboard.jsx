@@ -14,6 +14,7 @@ function OrganizerDashboard() {
     { title: 'Manage Teams', description: 'Add, edit and manage your teams.', icon: '👥' },
     { title: 'Manage Players', description: 'Add players and update their details.', icon: '🏏' },
     { title: 'Manage Matches', description: 'Create fixtures and update match schedules.', icon: '📅' },
+    { title: 'Live Scoring', description: 'Update ball-by-ball scores during live matches.', icon: '🏏' },
   ]
 
   return (
@@ -69,6 +70,7 @@ function OrganizerDashboard() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
           {actions.map((item, index) => (
             <div key={index} className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+
               <div className="text-3xl mb-4">{item.icon}</div>
 
               <h3 className="text-xl font-bold text-slate-900">
@@ -79,9 +81,28 @@ function OrganizerDashboard() {
                 {item.description}
               </p>
 
-              <button className="bg-green-500 hover:bg-green-600 text-white px-5 py-2 rounded-lg font-semibold">
-                Open
-              </button>
+              {item.title === 'Create Tournament' ? (
+                <Link to="/create-tournament" className="inline-block bg-green-500 hover:bg-green-600 text-white px-5 py-2 rounded-lg font-semibold">
+                  Open
+                </Link>
+              ) : item.title === 'Manage Teams' ? (
+                <Link to="/manage-teams" className="inline-block bg-green-500 hover:bg-green-600 text-white px-5 py-2 rounded-lg font-semibold">
+                  Open
+                </Link>
+              ) : item.title === 'Manage Players' ? (
+                <Link to="/manage-players" className="inline-block bg-green-500 hover:bg-green-600 text-white px-5 py-2 rounded-lg font-semibold">
+                  Open
+                </Link>
+              ) : item.title === 'Manage Matches' ? (
+                <Link to="/manage-matches" className="inline-block bg-green-500 hover:bg-green-600 text-white px-5 py-2 rounded-lg font-semibold">
+                  Open
+                </Link>
+              ) : item.title === 'Live Scoring' ? (
+                <Link to="/live-scoring" className="inline-block bg-green-500 hover:bg-green-600 text-white px-5 py-2 rounded-lg font-semibold">
+                  Open
+                </Link>
+              ) : null}
+
             </div>
           ))}
         </div>
