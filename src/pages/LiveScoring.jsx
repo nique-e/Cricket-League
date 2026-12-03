@@ -4,6 +4,25 @@ import { Link } from 'react-router-dom'
 
 function LiveScoring() {
   const [runs, setRuns] = useState(0)
+
+
+  const [team1, setTeam1] = useState('Royal Strikers')
+  const [team2, setTeam2] = useState('Super Kings')
+  const [totalOvers, setTotalOvers] = useState(20)
+  const [tossWinner, setTossWinner] = useState('Royal Strikers')
+  const [tossDecision, setTossDecision] = useState('bat')
+  const handleTossDecision = (decision) => {
+  setTossDecision(decision)
+
+  if (decision === 'bat') {
+    setBattingFirst(tossWinner)
+  } else {
+    setBattingFirst(
+      tossWinner === team1 ? team2 : team1
+    )
+  }
+}
+  const [battingFirst, setBattingFirst] = useState('Royal Strikers')
   const [wickets, setWickets] = useState(0)
   const [balls, setBalls] = useState(0)
   const [history, setHistory] = useState([])
@@ -32,7 +51,7 @@ function LiveScoring() {
   const overs = `${Math.floor(balls / 6)}.${balls % 6}`
 
   const addBall = (run, type = 'normal') => {
-            if (balls >= 120 || wickets >= 10 || overCompleted) {
+                  if (balls >= totalOvers * 6 || wickets >= 10 || overCompleted) {
           setMessage(
             overCompleted
               ? 'Select the next bowler before continuing!'
@@ -160,6 +179,8 @@ const changeBowler = () => {
     setMessage('Last ball undone.')
   }
 
+  
+
   // Reset innings
   const resetInnings = () => {
     if (!window.confirm('Are you sure you want to reset this innings?')) {
@@ -215,10 +236,90 @@ const changeBowler = () => {
           </p>
         </div>
 
+                  {/* Match Settings */}
+          <div className="bg-white rounded-2xl p-6 mb-8 shadow-sm">
+            <h3 className="text-xl font-bold mb-5">Match Settings</h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block font-semibold mb-2">Team 1</label>
+                <input
+                  value={team1}
+                  onChange={(e) => setTeam1(e.target.value)}
+                  className="w-full border rounded-lg px-4 py-3"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-2">Team 2</label>
+                <input
+                  value={team2}
+                  onChange={(e) => setTeam2(e.target.value)}
+                  className="w-full border rounded-lg px-4 py-3"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-2">Total Overs</label>
+                <select
+                  value={totalOvers}
+                  onChange={(e) => setTotalOvers(Number(e.target.value))}
+                  className="w-full border rounded-lg px-4 py-3"
+                >
+                  {[5, 10, 15, 20, 50].map((over) => (
+                    <option key={over} value={over}>{over} Overs</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-2">Toss Winner</label>
+                <select
+                  value={tossWinner}
+                 onChange={(e) => {
+                        setTossWinner(e.target.value)
+                        setBattingFirst(e.target.value)
+                      }}
+                  className="w-full border rounded-lg px-4 py-3"
+                >
+                  <option value={team1}>{team1}</option>
+                  <option value={team2}>{team2}</option>
+                </select>
+              </div>
+                        
+                 <div>
+                    <label className="block font-semibold mb-2">Toss Decision</label>
+                    <select
+                      value={tossDecision}
+                     onChange={(e) => handleTossDecision(e.target.value)}
+                      className="w-full border rounded-lg px-4 py-3"
+                    >
+                      <option value="bat">Bat First</option>
+                      <option value="bowl">Bowl First</option>
+                    </select>
+                  </div>
+              <div>
+                <label className="block font-semibold mb-2">Batting First</label>
+                <select
+                  value={battingFirst}
+                  onChange={(e) => setBattingFirst(e.target.value)}
+                  className="w-full border rounded-lg px-4 py-3"
+                >
+                  <option value={team1}>{team1}</option>
+                  <option value={team2}>{team2}</option>
+                </select>
+              </div>
+            </div>
+          </div>
+                  
+
         {/* Main Score */}
         <div className="bg-slate-950 text-white rounded-2xl p-8 text-center shadow-lg">
           <p className="text-green-400 font-semibold">
-            ROYAL STRIKERS vs SUPER KINGS
+            {team1.toUpperCase()} vs {team2.toUpperCase()}
+             <p className="text-white mt-3">
+          Batting First: {battingFirst}
+            </p>
           </p>
 
           <div className="text-5xl font-extrabold mt-5">
@@ -226,7 +327,7 @@ const changeBowler = () => {
           </div>
 
           <p className="text-slate-300 mt-3">
-            Overs: {overs} / 20
+           Overs: {overs} / {totalOvers}
           </p>
 
           <p className="text-slate-400 text-sm mt-2">
@@ -263,7 +364,7 @@ const changeBowler = () => {
             {[0, 1, 2, 3, 4, 6].map((run) => (
               <button
                 key={run}
-                disabled={balls >= 120 || wickets >= 10}
+              disabled={balls >= totalOvers * 6 || wickets >= 10 || overCompleted}
                 onClick={() => addBall(run)}
                 className="bg-green-500 hover:bg-green-600 disabled:opacity-40 text-white text-xl font-bold py-5 rounded-xl"
               >
