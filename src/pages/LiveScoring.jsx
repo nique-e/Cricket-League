@@ -23,6 +23,7 @@ function LiveScoring() {
   }
 }
   const [battingFirst, setBattingFirst] = useState('Royal Strikers')
+  const [matchStarted, setMatchStarted] = useState(false)
   const [wickets, setWickets] = useState(0)
   const [balls, setBalls] = useState(0)
   const [history, setHistory] = useState([])
@@ -51,6 +52,11 @@ function LiveScoring() {
   const overs = `${Math.floor(balls / 6)}.${balls % 6}`
 
   const addBall = (run, type = 'normal') => {
+
+    if (!matchStarted) {
+    setMessage('Please start the match first!')
+    return
+  }
                   if (balls >= totalOvers * 6 || wickets >= 10 || overCompleted) {
           setMessage(
             overCompleted
@@ -245,6 +251,7 @@ const changeBowler = () => {
                 <label className="block font-semibold mb-2">Team 1</label>
                 <input
                   value={team1}
+                  disabled={matchStarted}
                   onChange={(e) => setTeam1(e.target.value)}
                   className="w-full border rounded-lg px-4 py-3"
                 />
@@ -254,6 +261,7 @@ const changeBowler = () => {
                 <label className="block font-semibold mb-2">Team 2</label>
                 <input
                   value={team2}
+                  disabled={matchStarted}
                   onChange={(e) => setTeam2(e.target.value)}
                   className="w-full border rounded-lg px-4 py-3"
                 />
@@ -263,6 +271,7 @@ const changeBowler = () => {
                 <label className="block font-semibold mb-2">Total Overs</label>
                 <select
                   value={totalOvers}
+                  disabled={matchStarted}
                   onChange={(e) => setTotalOvers(Number(e.target.value))}
                   className="w-full border rounded-lg px-4 py-3"
                 >
@@ -276,6 +285,7 @@ const changeBowler = () => {
                 <label className="block font-semibold mb-2">Toss Winner</label>
                 <select
                   value={tossWinner}
+                  disabled={matchStarted}
                  onChange={(e) => {
                         setTossWinner(e.target.value)
                         setBattingFirst(e.target.value)
@@ -291,6 +301,7 @@ const changeBowler = () => {
                     <label className="block font-semibold mb-2">Toss Decision</label>
                     <select
                       value={tossDecision}
+                      disabled={matchStarted}
                      onChange={(e) => handleTossDecision(e.target.value)}
                       className="w-full border rounded-lg px-4 py-3"
                     >
@@ -302,6 +313,7 @@ const changeBowler = () => {
                 <label className="block font-semibold mb-2">Batting First</label>
                 <select
                   value={battingFirst}
+                  disabled={matchStarted}
                   onChange={(e) => setBattingFirst(e.target.value)}
                   className="w-full border rounded-lg px-4 py-3"
                 >
@@ -310,6 +322,23 @@ const changeBowler = () => {
                 </select>
               </div>
             </div>
+
+                                  {/* Start Match */}
+          <div className="text-center mb-6">
+            {!matchStarted ? (
+              <button
+                onClick={() => setMatchStarted(true)}
+                className="bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-lg font-bold"
+              >
+                Start Match
+              </button>
+            ) : (
+              <p className="text-green-700 font-bold text-lg">
+                MATCH STARTED
+              </p>
+            )}
+          </div>
+
           </div>
                   
 
@@ -364,7 +393,7 @@ const changeBowler = () => {
             {[0, 1, 2, 3, 4, 6].map((run) => (
               <button
                 key={run}
-              disabled={balls >= totalOvers * 6 || wickets >= 10 || overCompleted}
+             disabled={!matchStarted || balls >= totalOvers * 6 || wickets >= 10 || overCompleted}
                 onClick={() => addBall(run)}
                 className="bg-green-500 hover:bg-green-600 disabled:opacity-40 text-white text-xl font-bold py-5 rounded-xl"
               >
