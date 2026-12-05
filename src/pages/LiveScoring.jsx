@@ -49,22 +49,29 @@ function LiveScoring() {
   const [previousBowlers, setPreviousBowlers] = useState([])
   const [nextBowlerName, setNextBowlerName] = useState('')
   const [overCompleted, setOverCompleted] = useState(false)
+  const [inningsCompleted, setInningsCompleted] = useState(false)
   const overs = `${Math.floor(balls / 6)}.${balls % 6}`
 
   const addBall = (run, type = 'normal') => {
-
     if (!matchStarted) {
-    setMessage('Please start the match first!')
-    return
-  }
-                  if (balls >= totalOvers * 6 || wickets >= 10 || overCompleted) {
-          setMessage(
-            overCompleted
-              ? 'Select the next bowler before continuing!'
-              : 'Innings completed!'
-          )
-          return
-        }
+      setMessage('Please start the match first!')
+      return
+    }
+
+    if (inningsCompleted) {
+      setMessage('INNINGS COMPLETED!')
+      return
+    }
+
+    if (overCompleted) {
+      setMessage('Select the next bowler before continuing!')
+      return
+    }
+
+    if (showNewBatsman) {
+      setMessage('Please add the new batsman first!')
+      return
+    }
 
     const isWide = type === 'wide'
     const isNoBall = type === 'noBall'
@@ -74,10 +81,12 @@ function LiveScoring() {
     const nextRuns = runs + run
     const nextBalls = balls + (legalBall ? 1 : 0)
     const nextWickets = wickets + (isWicket ? 1 : 0)
+    const isInningsComplete =
+      nextBalls >= totalOvers * 6 || nextWickets >= 10
 
-    // Save previous state
-    setHistory([
-      ...history,
+    // Save previous state for Undo
+    setHistory((previousHistory) => [
+      ...previousHistory,
       {
         runs,
         wickets,
@@ -85,14 +94,18 @@ function LiveScoring() {
         batsmen: [...batsmen],
         striker,
         bowler: { ...bowler },
+        overCompleted,
+        inningsCompleted,
+        showNewBatsman,
+        newBatsman,
         label: isWicket ? 'W' : isWide ? 'WD' : isNoBall ? 'NB' : run,
       },
     ])
 
     // Update batsman score
     if (!isWide && !isNoBall) {
-      setBatsmen(
-        batsmen.map((player, index) => {
+      setBatsmen((previousBatsmen) =>
+        previousBatsmen.map((player, index) => {
           if (index !== striker) return player
 
           return {
@@ -106,54 +119,70 @@ function LiveScoring() {
       )
 
       if (!isWicket && run % 2 === 1) {
-        setStriker((prev) => 1 - prev)
+        setStriker((previousStriker) => 1 - previousStriker)
       }
     }
 
+    // Update total score
     setRuns(nextRuns)
     setBalls(nextBalls)
     setWickets(nextWickets)
 
-        // Update bowler statistics
-    setBowler((prev) => ({
-      ...prev,
-      runs: prev.runs + (
-        isWide || isNoBall ? 0 : run
-      ) + (isWide || isNoBall ? 1 : 0),
-      wickets: prev.wickets + (isWicket ? 1 : 0),
-      balls: prev.balls + (legalBall ? 1 : 0),
+    // Update bowler statistics (simplified demo calculation)
+    setBowler((previousBowler) => ({
+      ...previousBowler,
+      runs:
+        previousBowler.runs +
+        (isWide || isNoBall ? 0 : run) +
+        (isWide || isNoBall ? 1 : 0),
+      wickets: previousBowler.wickets + (isWicket ? 1 : 0),
+      balls: previousBowler.balls + (legalBall ? 1 : 0),
     }))
 
-        if (isWicket) {
+    // Ask for a new batsman only if the innings is still continuing
+    if (isWicket && !isInningsComplete) {
       setShowNewBatsman(true)
       setNewBatsman('')
     }
 
-    // End of over strike rotation
+    // Rotate strike at the end of a completed over
     if (legalBall && nextBalls % 6 === 0) {
-      setStriker((prev) => 1 - prev)
+      setStriker((previousStriker) => 1 - previousStriker)
     }
 
-        if (legalBall && nextBalls % 6 === 0) {
+    // Keep innings completion separate from over completion
+    if (isInningsComplete) {
+      setInningsCompleted(true)
+      setOverCompleted(false)
+      setShowNewBatsman(false)
+      setMessage('INNINGS COMPLETED!')
+    } else if (legalBall && nextBalls % 6 === 0) {
       setOverCompleted(true)
+      setMessage('Over completed! Select next bowler.')
+    } else {
+      setMessage('Score updated successfully!')
     }
-
-    setMessage(
-      nextWickets >= 10 || nextBalls >= 120
-        ? 'Innings completed!'
-        : 'Score updated successfully!'
-    )
   }
 
   // Change Bowler
 const changeBowler = () => {
+  if (inningsCompleted) {
+    setMessage('Innings is completed. Bowler cannot be changed.')
+    return
+  }
+
+  if (!overCompleted) {
+    setMessage('You can change the bowler only after an over is completed.')
+    return
+  }
+
   if (!nextBowlerName.trim()) {
     alert('Please enter new bowler name')
     return
   }
 
-  setPreviousBowlers([
-    ...previousBowlers,
+  setPreviousBowlers((previousBowlersList) => [
+    ...previousBowlersList,
     bowler,
   ])
 
@@ -181,6 +210,10 @@ const changeBowler = () => {
     setBatsmen(previous.batsmen)
     setStriker(previous.striker)
     setBowler(previous.bowler)
+    setOverCompleted(previous.overCompleted ?? false)
+    setInningsCompleted(previous.inningsCompleted ?? false)
+    setShowNewBatsman(previous.showNewBatsman ?? false)
+    setNewBatsman(previous.newBatsman ?? '')
     setHistory(history.slice(0, -1))
     setMessage('Last ball undone.')
   }
@@ -196,6 +229,12 @@ const changeBowler = () => {
     setRuns(0)
     setWickets(0)
     setBalls(0)
+    setOverCompleted(false)
+    setInningsCompleted(false)
+    setShowNewBatsman(false)
+    setNewBatsman('')
+    setPreviousBowlers([])
+    setNextBowlerName('')
     setHistory([])
 
     setBatsmen([
@@ -286,10 +325,15 @@ const changeBowler = () => {
                 <select
                   value={tossWinner}
                   disabled={matchStarted}
-                 onChange={(e) => {
-                        setTossWinner(e.target.value)
-                        setBattingFirst(e.target.value)
-                      }}
+                  onChange={(e) => {
+                    const winner = e.target.value
+                    setTossWinner(winner)
+                    setBattingFirst(
+                      tossDecision === 'bat'
+                        ? winner
+                        : winner === team1 ? team2 : team1
+                    )
+                  }}
                   className="w-full border rounded-lg px-4 py-3"
                 >
                   <option value={team1}>{team1}</option>
@@ -333,8 +377,8 @@ const changeBowler = () => {
                 Start Match
               </button>
             ) : (
-              <p className="text-green-700 font-bold text-lg">
-                MATCH STARTED
+              <p className={`font-bold text-lg ${inningsCompleted ? 'text-red-600' : 'text-green-700'}`}>
+                {inningsCompleted ? 'INNINGS COMPLETED' : 'MATCH STARTED'}
               </p>
             )}
           </div>
@@ -346,9 +390,9 @@ const changeBowler = () => {
         <div className="bg-slate-950 text-white rounded-2xl p-8 text-center shadow-lg">
           <p className="text-green-400 font-semibold">
             {team1.toUpperCase()} vs {team2.toUpperCase()}
-             <p className="text-white mt-3">
-          Batting First: {battingFirst}
-            </p>
+          </p>
+          <p className="text-white mt-3">
+            Batting First: {battingFirst}
           </p>
 
           <div className="text-5xl font-extrabold mt-5">
@@ -393,7 +437,7 @@ const changeBowler = () => {
             {[0, 1, 2, 3, 4, 6].map((run) => (
               <button
                 key={run}
-             disabled={!matchStarted || balls >= totalOvers * 6 || wickets >= 10 || overCompleted}
+             disabled={!matchStarted || inningsCompleted || showNewBatsman || balls >= totalOvers * 6 || wickets >= 10 || overCompleted}
                 onClick={() => addBall(run)}
                 className="bg-green-500 hover:bg-green-600 disabled:opacity-40 text-white text-xl font-bold py-5 rounded-xl"
               >
@@ -410,7 +454,7 @@ const changeBowler = () => {
           <div className="grid grid-cols-3 gap-3">
 
             <button
-              disabled={balls >= 120 || wickets >= 10}
+              disabled={!matchStarted || inningsCompleted || showNewBatsman || balls >= totalOvers * 6 || wickets >= 10 || overCompleted}
               onClick={() => addBall(1, 'wide')}
               className="bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white font-bold py-4 rounded-xl"
             >
@@ -418,7 +462,7 @@ const changeBowler = () => {
             </button>
 
             <button
-              disabled={balls >= 120 || wickets >= 10}
+              disabled={!matchStarted || inningsCompleted || showNewBatsman || balls >= totalOvers * 6 || wickets >= 10 || overCompleted}
               onClick={() => addBall(1, 'noBall')}
               className="bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white font-bold py-4 rounded-xl"
             >
@@ -426,7 +470,7 @@ const changeBowler = () => {
             </button>
 
             <button
-              disabled={balls >= 120 || wickets >= 10}
+              disabled={!matchStarted || inningsCompleted || showNewBatsman || balls >= totalOvers * 6 || wickets >= 10 || overCompleted}
               onClick={() => addBall(0, 'wicket')}
               className="bg-red-500 hover:bg-red-600 disabled:opacity-40 text-white font-bold py-4 rounded-xl"
             >
@@ -542,7 +586,7 @@ const changeBowler = () => {
           </div>
 
                     {/* Over Completed Message */}
-          {overCompleted && (
+          {overCompleted && !inningsCompleted && (
             <div className="bg-yellow-100 border border-yellow-400 rounded-xl p-5 mt-6">
               <h3 className="text-lg font-bold text-yellow-800">
                 Over Completed!
@@ -564,6 +608,7 @@ const changeBowler = () => {
           <input
             type="text"
             value={nextBowlerName}
+            disabled={!overCompleted || inningsCompleted}
             onChange={(e) => setNextBowlerName(e.target.value)}
             placeholder="Enter next bowler name"
             className="w-full border border-slate-300 rounded-lg px-4 py-3 mb-3"
@@ -571,6 +616,7 @@ const changeBowler = () => {
 
           <button
             onClick={changeBowler}
+            disabled={!overCompleted || inningsCompleted}
             className="bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-lg font-semibold"
           >
             Change Bowler
@@ -589,6 +635,7 @@ const changeBowler = () => {
               <input
                 type="text"
                 value={bowler.name}
+                disabled={inningsCompleted}
                 onChange={(e) =>
                   setBowler({ ...bowler, name: e.target.value })
                 }
