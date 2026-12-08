@@ -39,11 +39,13 @@ function LiveScoring() {
   const [newBatsman, setNewBatsman] = useState('')
   const [showNewBatsman, setShowNewBatsman] = useState(false)
 
-  const [bowler, setBowler] = useState({
+ const [bowler, setBowler] = useState({
   name: 'Bowler 1',
   runs: 0,
   wickets: 0,
   balls: 0,
+  maidens: 0,
+  currentOverRuns: 0,
 })
 
   const [previousBowlers, setPreviousBowlers] = useState([])
@@ -129,15 +131,32 @@ function LiveScoring() {
     setWickets(nextWickets)
 
     // Update bowler statistics (simplified demo calculation)
-    setBowler((previousBowler) => ({
-      ...previousBowler,
-      runs:
-        previousBowler.runs +
-        (isWide || isNoBall ? 0 : run) +
-        (isWide || isNoBall ? 1 : 0),
-      wickets: previousBowler.wickets + (isWicket ? 1 : 0),
-      balls: previousBowler.balls + (legalBall ? 1 : 0),
-    }))
+    setBowler((previousBowler) => {
+  const extraRuns = isWide || isNoBall ? 1 : 0
+
+  const bowlerRuns =
+    (isWide || isNoBall ? 0 : run) + extraRuns
+
+  const nextOverRuns =
+    previousBowler.currentOverRuns + bowlerRuns
+
+  const nextBowlerBalls =
+    previousBowler.balls + (legalBall ? 1 : 0)
+
+  const overFinished =
+    legalBall && nextBowlerBalls % 6 === 0
+
+  return {
+    ...previousBowler,
+    runs: previousBowler.runs + bowlerRuns,
+    wickets: previousBowler.wickets + (isWicket ? 1 : 0),
+    balls: nextBowlerBalls,
+    currentOverRuns: overFinished ? 0 : nextOverRuns,
+    maidens:
+      previousBowler.maidens +
+      (overFinished && nextOverRuns === 0 ? 1 : 0),
+  }
+})
 
     // Ask for a new batsman only if the innings is still continuing
     if (isWicket && !isInningsComplete) {
@@ -181,17 +200,19 @@ const changeBowler = () => {
     return
   }
 
-  setPreviousBowlers((previousBowlersList) => [
-    ...previousBowlersList,
-    bowler,
-  ])
+ setPreviousBowlers((prev) => [
+  ...prev,
+  { ...bowler },
+])
 
   setBowler({
-    name: nextBowlerName.trim(),
-    runs: 0,
-    wickets: 0,
-    balls: 0,
-  })
+  name: nextBowlerName,
+  runs: 0,
+  wickets: 0,
+  balls: 0,
+  maidens: 0,
+  currentOverRuns: 0,
+})
 
   setNextBowlerName('')
   setOverCompleted(false)
@@ -244,11 +265,13 @@ const changeBowler = () => {
 
     setStriker(0)
 
-    setBowler({
+      setBowler({
       name: 'Bowler 1',
       runs: 0,
       wickets: 0,
       balls: 0,
+      maidens: 0,
+      currentOverRuns: 0,
     })
     setMessage('Innings reset.')
         
@@ -650,6 +673,7 @@ const changeBowler = () => {
                     <th className="py-3">Bowler</th>
                     <th>Overs</th>
                     <th>Runs</th>
+                    <th>Maidens</th>
                     <th>Wickets</th>
                     <th>Economy</th>
                   </tr>
@@ -663,6 +687,7 @@ const changeBowler = () => {
                       {Math.floor(player.balls / 6)}.{player.balls % 6}
                     </td>
                     <td>{player.runs}</td>
+                   <td>{player.maidens || 0}</td>
                     <td>{player.wickets}</td>
                     <td>
                       {player.balls === 0
