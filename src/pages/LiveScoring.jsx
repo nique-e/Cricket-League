@@ -4,25 +4,14 @@ import { Link } from 'react-router-dom'
 
 function LiveScoring() {
   const [runs, setRuns] = useState(0)
-
-
   const [team1, setTeam1] = useState('Royal Strikers')
   const [team2, setTeam2] = useState('Super Kings')
   const [totalOvers, setTotalOvers] = useState(20)
+
   const [tossWinner, setTossWinner] = useState('Royal Strikers')
   const [tossDecision, setTossDecision] = useState('bat')
-  const handleTossDecision = (decision) => {
-  setTossDecision(decision)
-
-  if (decision === 'bat') {
-    setBattingFirst(tossWinner)
-  } else {
-    setBattingFirst(
-      tossWinner === team1 ? team2 : team1
-    )
-  }
-}
   const [battingFirst, setBattingFirst] = useState('Royal Strikers')
+
   const [matchStarted, setMatchStarted] = useState(false)
   const [wickets, setWickets] = useState(0)
   const [balls, setBalls] = useState(0)
@@ -35,25 +24,37 @@ function LiveScoring() {
   ])
 
   const [striker, setStriker] = useState(0)
-
   const [newBatsman, setNewBatsman] = useState('')
   const [showNewBatsman, setShowNewBatsman] = useState(false)
 
- const [bowler, setBowler] = useState({
-  name: 'Bowler 1',
-  runs: 0,
-  wickets: 0,
-  balls: 0,
-  maidens: 0,
-  currentOverRuns: 0,
-})
+  const [bowler, setBowler] = useState({
+    name: 'Bowler 1',
+    runs: 0,
+    wickets: 0,
+    balls: 0,
+    maidens: 0,
+    currentOverRuns: 0,
+  })
 
   const [previousBowlers, setPreviousBowlers] = useState([])
   const [nextBowlerName, setNextBowlerName] = useState('')
   const [overCompleted, setOverCompleted] = useState(false)
   const [inningsCompleted, setInningsCompleted] = useState(false)
+
   const overs = `${Math.floor(balls / 6)}.${balls % 6}`
 
+  // Toss decision
+  const handleTossDecision = (decision) => {
+    setTossDecision(decision)
+
+    if (decision === 'bat') {
+      setBattingFirst(tossWinner)
+    } else {
+      setBattingFirst(tossWinner === team1 ? team2 : team1)
+    }
+  }
+
+  // Add runs, extras and wickets
   const addBall = (run, type = 'normal') => {
     if (!matchStarted) {
       setMessage('Please start the match first!')
@@ -77,12 +78,16 @@ function LiveScoring() {
 
     const isWide = type === 'wide'
     const isNoBall = type === 'noBall'
+    const isBye = type === 'bye'
+    const isLegBye = type === 'legBye'
     const isWicket = type === 'wicket'
+
     const legalBall = !isWide && !isNoBall
 
     const nextRuns = runs + run
     const nextBalls = balls + (legalBall ? 1 : 0)
     const nextWickets = wickets + (isWicket ? 1 : 0)
+
     const isInningsComplete =
       nextBalls >= totalOvers * 6 || nextWickets >= 10
 
@@ -100,76 +105,91 @@ function LiveScoring() {
         inningsCompleted,
         showNewBatsman,
         newBatsman,
-        label: isWicket ? 'W' : isWide ? 'WD' : isNoBall ? 'NB' : run,
+        label: isWicket
+          ? 'W'
+          : isWide
+            ? 'WD'
+            : isNoBall
+              ? 'NB'
+              : isBye
+                ? `B${run}`
+                : isLegBye
+                  ? `LB${run}`
+                  : run,
       },
     ])
 
     // Update batsman score
-    if (!isWide && !isNoBall) {
+    if (!isWide) {
       setBatsmen((previousBatsmen) =>
         previousBatsmen.map((player, index) => {
           if (index !== striker) return player
 
+          const batsmanRuns =
+            isWicket || isBye || isLegBye || isNoBall ? 0 : run
+
           return {
             ...player,
-            runs: player.runs + (isWicket ? 0 : run),
+            runs: player.runs + batsmanRuns,
             balls: player.balls + 1,
-            fours: player.fours + (run === 4 && !isWicket ? 1 : 0),
-            sixes: player.sixes + (run === 6 && !isWicket ? 1 : 0),
+            fours: player.fours + (run === 4 && !isWicket && !isBye && !isLegBye && !isNoBall ? 1 : 0),
+            sixes: player.sixes + (run === 6 && !isWicket && !isBye && !isLegBye && !isNoBall ? 1 : 0),
           }
         })
       )
 
-      if (!isWicket && run % 2 === 1) {
+      if (!isWicket && !isNoBall && run % 2 === 1) {
         setStriker((previousStriker) => 1 - previousStriker)
       }
     }
 
-    // Update total score
+    // Update team score
     setRuns(nextRuns)
     setBalls(nextBalls)
     setWickets(nextWickets)
 
-    // Update bowler statistics (simplified demo calculation)
+    // Update bowler statistics
     setBowler((previousBowler) => {
-  const extraRuns = isWide || isNoBall ? 1 : 0
+      const extraRuns = isWide || isNoBall ? 1 : 0
 
-  const bowlerRuns =
-    (isWide || isNoBall ? 0 : run) + extraRuns
+      const bowlerRuns =
+        isBye || isLegBye
+          ? 0
+          : (isWide || isNoBall ? 0 : run) + extraRuns
 
-  const nextOverRuns =
-    previousBowler.currentOverRuns + bowlerRuns
+      const nextOverRuns =
+        previousBowler.currentOverRuns + bowlerRuns
 
-  const nextBowlerBalls =
-    previousBowler.balls + (legalBall ? 1 : 0)
+      const nextBowlerBalls =
+        previousBowler.balls + (legalBall ? 1 : 0)
 
-  const overFinished =
-    legalBall && nextBowlerBalls % 6 === 0
+      const overFinished =
+        legalBall && nextBowlerBalls % 6 === 0
 
-  return {
-    ...previousBowler,
-    runs: previousBowler.runs + bowlerRuns,
-    wickets: previousBowler.wickets + (isWicket ? 1 : 0),
-    balls: nextBowlerBalls,
-    currentOverRuns: overFinished ? 0 : nextOverRuns,
-    maidens:
-      previousBowler.maidens +
-      (overFinished && nextOverRuns === 0 ? 1 : 0),
-  }
-})
+      return {
+        ...previousBowler,
+        runs: previousBowler.runs + bowlerRuns,
+        wickets: previousBowler.wickets + (isWicket ? 1 : 0),
+        balls: nextBowlerBalls,
+        currentOverRuns: overFinished ? 0 : nextOverRuns,
+        maidens:
+          previousBowler.maidens +
+          (overFinished && nextOverRuns === 0 ? 1 : 0),
+      }
+    })
 
-    // Ask for a new batsman only if the innings is still continuing
+    // Ask for new batsman after a wicket
     if (isWicket && !isInningsComplete) {
       setShowNewBatsman(true)
       setNewBatsman('')
     }
 
-    // Rotate strike at the end of a completed over
+    // Rotate strike after completed over
     if (legalBall && nextBalls % 6 === 0) {
       setStriker((previousStriker) => 1 - previousStriker)
     }
 
-    // Keep innings completion separate from over completion
+    // Check innings and over completion
     if (isInningsComplete) {
       setInningsCompleted(true)
       setOverCompleted(false)
@@ -183,41 +203,41 @@ function LiveScoring() {
     }
   }
 
-  // Change Bowler
-const changeBowler = () => {
-  if (inningsCompleted) {
-    setMessage('Innings is completed. Bowler cannot be changed.')
-    return
+  // Change bowler
+  const changeBowler = () => {
+    if (inningsCompleted) {
+      setMessage('Innings is completed. Bowler cannot be changed.')
+      return
+    }
+
+    if (!overCompleted) {
+      setMessage('You can change the bowler only after an over is completed.')
+      return
+    }
+
+    if (!nextBowlerName.trim()) {
+      alert('Please enter new bowler name')
+      return
+    }
+
+    setPreviousBowlers((previous) => [
+      ...previous,
+      { ...bowler },
+    ])
+
+    setBowler({
+      name: nextBowlerName.trim(),
+      runs: 0,
+      wickets: 0,
+      balls: 0,
+      maidens: 0,
+      currentOverRuns: 0,
+    })
+
+    setNextBowlerName('')
+    setOverCompleted(false)
+    setMessage('Bowler changed successfully!')
   }
-
-  if (!overCompleted) {
-    setMessage('You can change the bowler only after an over is completed.')
-    return
-  }
-
-  if (!nextBowlerName.trim()) {
-    alert('Please enter new bowler name')
-    return
-  }
-
- setPreviousBowlers((prev) => [
-  ...prev,
-  { ...bowler },
-])
-
-  setBowler({
-  name: nextBowlerName,
-  runs: 0,
-  wickets: 0,
-  balls: 0,
-  maidens: 0,
-  currentOverRuns: 0,
-})
-
-  setNextBowlerName('')
-  setOverCompleted(false)
-  setMessage('Bowler changed successfully!')
-}
 
   // Undo last ball
   const undoLastBall = () => {
@@ -235,11 +255,10 @@ const changeBowler = () => {
     setInningsCompleted(previous.inningsCompleted ?? false)
     setShowNewBatsman(previous.showNewBatsman ?? false)
     setNewBatsman(previous.newBatsman ?? '')
+
     setHistory(history.slice(0, -1))
     setMessage('Last ball undone.')
   }
-
-  
 
   // Reset innings
   const resetInnings = () => {
@@ -265,7 +284,7 @@ const changeBowler = () => {
 
     setStriker(0)
 
-      setBowler({
+    setBowler({
       name: 'Bowler 1',
       runs: 0,
       wickets: 0,
@@ -273,9 +292,17 @@ const changeBowler = () => {
       maidens: 0,
       currentOverRuns: 0,
     })
+
     setMessage('Innings reset.')
-        
   }
+
+  const scoringDisabled =
+    !matchStarted ||
+    inningsCompleted ||
+    showNewBatsman ||
+    balls >= totalOvers * 6 ||
+    wickets >= 10 ||
+    overCompleted
 
   return (
     <div className="min-h-screen bg-slate-100">
@@ -286,7 +313,10 @@ const changeBowler = () => {
           <span className="text-green-400">LEAGUE</span> CRICKET
         </h1>
 
-        <Link to="/organizer-dashboard" className="text-sm hover:text-green-400">
+        <Link
+          to="/organizer-dashboard"
+          className="text-sm hover:text-green-400"
+        >
           Back to Dashboard
         </Link>
       </nav>
@@ -295,106 +325,154 @@ const changeBowler = () => {
 
         {/* Heading */}
         <div className="mb-8">
-          <p className="text-green-600 font-semibold">LIVE SCORING PANEL</p>
+          <p className="text-green-600 font-semibold">
+            LIVE SCORING PANEL
+          </p>
+
           <h2 className="text-3xl font-bold text-slate-900 mt-2">
             Live Cricket Scoring
           </h2>
+
           <p className="text-slate-500 mt-2">
             Update every ball of your cricket match.
           </p>
         </div>
 
-                  {/* Match Settings */}
-          <div className="bg-white rounded-2xl p-6 mb-8 shadow-sm">
-            <h3 className="text-xl font-bold mb-5">Match Settings</h3>
+        {/* Match Settings */}
+        <div className="bg-white rounded-2xl p-6 mb-8 shadow-sm">
+          <h3 className="text-xl font-bold mb-5">
+            Match Settings
+          </h3>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block font-semibold mb-2">Team 1</label>
-                <input
-                  value={team1}
-                  disabled={matchStarted}
-                  onChange={(e) => setTeam1(e.target.value)}
-                  className="w-full border rounded-lg px-4 py-3"
-                />
-              </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
-              <div>
-                <label className="block font-semibold mb-2">Team 2</label>
-                <input
-                  value={team2}
-                  disabled={matchStarted}
-                  onChange={(e) => setTeam2(e.target.value)}
-                  className="w-full border rounded-lg px-4 py-3"
-                />
-              </div>
+            <div>
+              <label className="block font-semibold mb-2">
+                Team 1
+              </label>
 
-              <div>
-                <label className="block font-semibold mb-2">Total Overs</label>
-                <select
-                  value={totalOvers}
-                  disabled={matchStarted}
-                  onChange={(e) => setTotalOvers(Number(e.target.value))}
-                  className="w-full border rounded-lg px-4 py-3"
-                >
-                  {[5, 10, 15, 20, 50].map((over) => (
-                    <option key={over} value={over}>{over} Overs</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-semibold mb-2">Toss Winner</label>
-                <select
-                  value={tossWinner}
-                  disabled={matchStarted}
-                  onChange={(e) => {
-                    const winner = e.target.value
-                    setTossWinner(winner)
-                    setBattingFirst(
-                      tossDecision === 'bat'
-                        ? winner
-                        : winner === team1 ? team2 : team1
-                    )
-                  }}
-                  className="w-full border rounded-lg px-4 py-3"
-                >
-                  <option value={team1}>{team1}</option>
-                  <option value={team2}>{team2}</option>
-                </select>
-              </div>
-                        
-                 <div>
-                    <label className="block font-semibold mb-2">Toss Decision</label>
-                    <select
-                      value={tossDecision}
-                      disabled={matchStarted}
-                     onChange={(e) => handleTossDecision(e.target.value)}
-                      className="w-full border rounded-lg px-4 py-3"
-                    >
-                      <option value="bat">Bat First</option>
-                      <option value="bowl">Bowl First</option>
-                    </select>
-                  </div>
-              <div>
-                <label className="block font-semibold mb-2">Batting First</label>
-                <select
-                  value={battingFirst}
-                  disabled={matchStarted}
-                  onChange={(e) => setBattingFirst(e.target.value)}
-                  className="w-full border rounded-lg px-4 py-3"
-                >
-                  <option value={team1}>{team1}</option>
-                  <option value={team2}>{team2}</option>
-                </select>
-              </div>
+              <input
+                value={team1}
+                disabled={matchStarted}
+                onChange={(e) => {
+                  setTeam1(e.target.value)
+                  if (tossWinner === 'Royal Strikers') {
+                    setTossWinner(e.target.value)
+                  }
+                  if (battingFirst === 'Royal Strikers') {
+                    setBattingFirst(e.target.value)
+                  }
+                }}
+                className="w-full border rounded-lg px-4 py-3"
+              />
             </div>
 
-                                  {/* Start Match */}
-          <div className="text-center mb-6">
+            <div>
+              <label className="block font-semibold mb-2">
+                Team 2
+              </label>
+
+              <input
+                value={team2}
+                disabled={matchStarted}
+                onChange={(e) => setTeam2(e.target.value)}
+                className="w-full border rounded-lg px-4 py-3"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold mb-2">
+                Total Overs
+              </label>
+
+              <select
+                value={totalOvers}
+                disabled={matchStarted}
+                onChange={(e) => setTotalOvers(Number(e.target.value))}
+                className="w-full border rounded-lg px-4 py-3"
+              >
+                {[5, 10, 15, 20, 50].map((over) => (
+                  <option key={over} value={over}>
+                    {over} Overs
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block font-semibold mb-2">
+                Toss Winner
+              </label>
+
+              <select
+                value={tossWinner}
+                disabled={matchStarted}
+                onChange={(e) => {
+                  const winner = e.target.value
+                  setTossWinner(winner)
+
+                  setBattingFirst(
+                    tossDecision === 'bat'
+                      ? winner
+                      : winner === team1
+                        ? team2
+                        : team1
+                  )
+                }}
+                className="w-full border rounded-lg px-4 py-3"
+              >
+                <option value={team1}>{team1}</option>
+                <option value={team2}>{team2}</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block font-semibold mb-2">
+                Toss Decision
+              </label>
+
+              <select
+                value={tossDecision}
+                disabled={matchStarted}
+                onChange={(e) => handleTossDecision(e.target.value)}
+                className="w-full border rounded-lg px-4 py-3"
+              >
+                <option value="bat">Bat First</option>
+                <option value="bowl">Bowl First</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block font-semibold mb-2">
+                Batting First
+              </label>
+
+              <select
+                value={battingFirst}
+                disabled={matchStarted}
+                onChange={(e) => setBattingFirst(e.target.value)}
+                className="w-full border rounded-lg px-4 py-3"
+              >
+                <option value={team1}>{team1}</option>
+                <option value={team2}>{team2}</option>
+              </select>
+            </div>
+
+          </div>
+
+          {/* Start Match */}
+          <div className="text-center mt-6">
             {!matchStarted ? (
               <button
-                onClick={() => setMatchStarted(true)}
+                onClick={() => {
+                  if (!team1.trim() || !team2.trim() || team1 === team2) {
+                    alert('Please enter two different team names.')
+                    return
+                  }
+
+                  setMatchStarted(true)
+                  setMessage('Match started!')
+                }}
                 className="bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-lg font-bold"
               >
                 Start Match
@@ -405,15 +483,14 @@ const changeBowler = () => {
               </p>
             )}
           </div>
-
-          </div>
-                  
+        </div>
 
         {/* Main Score */}
         <div className="bg-slate-950 text-white rounded-2xl p-8 text-center shadow-lg">
           <p className="text-green-400 font-semibold">
             {team1.toUpperCase()} vs {team2.toUpperCase()}
           </p>
+
           <p className="text-white mt-3">
             Batting First: {battingFirst}
           </p>
@@ -423,7 +500,7 @@ const changeBowler = () => {
           </div>
 
           <p className="text-slate-300 mt-3">
-           Overs: {overs} / {totalOvers}
+            Overs: {overs} / {totalOvers}
           </p>
 
           <p className="text-slate-400 text-sm mt-2">
@@ -454,13 +531,15 @@ const changeBowler = () => {
         {/* Scoring Buttons */}
         <div className="bg-white rounded-2xl p-6 mt-8 shadow-sm">
 
-          <h3 className="text-xl font-bold mb-5">Add Runs</h3>
+          <h3 className="text-xl font-bold mb-5">
+            Add Runs
+          </h3>
 
           <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
             {[0, 1, 2, 3, 4, 6].map((run) => (
               <button
                 key={run}
-             disabled={!matchStarted || inningsCompleted || showNewBatsman || balls >= totalOvers * 6 || wickets >= 10 || overCompleted}
+                disabled={scoringDisabled}
                 onClick={() => addBall(run)}
                 className="bg-green-500 hover:bg-green-600 disabled:opacity-40 text-white text-xl font-bold py-5 rounded-xl"
               >
@@ -474,10 +553,10 @@ const changeBowler = () => {
             Extras & Wicket
           </h3>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
 
             <button
-              disabled={!matchStarted || inningsCompleted || showNewBatsman || balls >= totalOvers * 6 || wickets >= 10 || overCompleted}
+              disabled={scoringDisabled}
               onClick={() => addBall(1, 'wide')}
               className="bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white font-bold py-4 rounded-xl"
             >
@@ -485,7 +564,7 @@ const changeBowler = () => {
             </button>
 
             <button
-              disabled={!matchStarted || inningsCompleted || showNewBatsman || balls >= totalOvers * 6 || wickets >= 10 || overCompleted}
+              disabled={scoringDisabled}
               onClick={() => addBall(1, 'noBall')}
               className="bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white font-bold py-4 rounded-xl"
             >
@@ -493,7 +572,23 @@ const changeBowler = () => {
             </button>
 
             <button
-              disabled={!matchStarted || inningsCompleted || showNewBatsman || balls >= totalOvers * 6 || wickets >= 10 || overCompleted}
+              disabled={scoringDisabled}
+              onClick={() => addBall(1, 'bye')}
+              className="bg-blue-500 hover:bg-blue-600 disabled:opacity-40 text-white font-bold py-4 rounded-xl"
+            >
+              Bye +1
+            </button>
+
+            <button
+              disabled={scoringDisabled}
+              onClick={() => addBall(1, 'legBye')}
+              className="bg-purple-500 hover:bg-purple-600 disabled:opacity-40 text-white font-bold py-4 rounded-xl"
+            >
+              Leg Bye +1
+            </button>
+
+            <button
+              disabled={scoringDisabled}
               onClick={() => addBall(0, 'wicket')}
               className="bg-red-500 hover:bg-red-600 disabled:opacity-40 text-white font-bold py-4 rounded-xl"
             >
@@ -502,127 +597,146 @@ const changeBowler = () => {
 
           </div>
 
-                  {/* New Batsman Selection */}
-        {showNewBatsman && (
-          <div className="bg-yellow-50 border border-yellow-300 rounded-xl p-5 mt-6">
-            <h3 className="text-lg font-bold text-slate-800 mb-3">
-              Wicket! Select New Batsman
-            </h3>
+          {/* New Batsman Selection */}
+          {showNewBatsman && (
+            <div className="bg-yellow-50 border border-yellow-300 rounded-xl p-5 mt-6">
 
-            <input
-              type="text"
-              value={newBatsman}
-              onChange={(e) => setNewBatsman(e.target.value)}
-              placeholder="Enter new batsman name"
-              className="w-full border border-slate-300 rounded-lg px-4 py-3 mb-3"
-            />
-
-            <button
-              onClick={() => {
-                if (!newBatsman.trim()) {
-                  alert('Please enter batsman name')
-                  return
-                }
-
-                const updatedBatsmen = [...batsmen]
-                const outIndex = striker
-
-                updatedBatsmen[outIndex] = {
-                  name: newBatsman.trim(),
-                  runs: 0,
-                  balls: 0,
-                  fours: 0,
-                  sixes: 0,
-                }
-
-                setBatsmen(updatedBatsmen)
-                setShowNewBatsman(false)
-                setMessage('New batsman added successfully!')
-              }}
-              className="bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-lg font-semibold"
-            >
-              Add Batsman
-            </button>
-          </div>
-        )}
-
-          {/* Batsman Scorecard */}
-          <div className="bg-white rounded-2xl p-6 mt-8 shadow-sm border">
-
-            <h3 className="text-xl font-bold mb-5">
-              Batting Scorecard
-            </h3>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="border-b text-slate-500 text-sm">
-                    <th className="py-3">Batsman</th>
-                    <th>R</th>
-                    <th>B</th>
-                    <th>4s</th>
-                    <th>6s</th>
-                    <th>SR</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {batsmen.map((player, index) => (
-                    <tr key={index} className="border-b">
-                      <td className="py-3 font-semibold">
-                         <div className="flex items-center gap-2">
-  <input
-    type="text"
-    value={player.name}
-    onChange={(e) => {
-      const updatedBatsmen = [...batsmen]
-      updatedBatsmen[index] = {
-        ...updatedBatsmen[index],
-        name: e.target.value,
-      }
-      setBatsmen(updatedBatsmen)
-    }}
-    className="w-28 sm:w-36 border border-slate-300 rounded px-2 py-1 text-sm"
-  />
-
-  {striker === index && (
-    <span className="text-green-600 font-bold">★</span>
-  )}
-</div>
-                      </td>
-
-                      <td>{player.runs}</td>
-                      <td>{player.balls}</td>
-                      <td>{player.fours}</td>
-                      <td>{player.sixes}</td>
-
-                      <td>
-                        {player.balls === 0
-                          ? '0.00'
-                          : ((player.runs / player.balls) * 100).toFixed(2)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-                    {/* Over Completed Message */}
-          {overCompleted && !inningsCompleted && (
-            <div className="bg-yellow-100 border border-yellow-400 rounded-xl p-5 mt-6">
-              <h3 className="text-lg font-bold text-yellow-800">
-                Over Completed!
+              <h3 className="text-lg font-bold text-slate-800 mb-3">
+                Wicket! Select New Batsman
               </h3>
-              <p className="text-yellow-700 mt-2">
-                Please select the next bowler before continuing.
-              </p>
+
+              <input
+                type="text"
+                value={newBatsman}
+                onChange={(e) => setNewBatsman(e.target.value)}
+                placeholder="Enter new batsman name"
+                className="w-full border border-slate-300 rounded-lg px-4 py-3 mb-3"
+              />
+
+              <button
+                onClick={() => {
+                  if (!newBatsman.trim()) {
+                    alert('Please enter batsman name')
+                    return
+                  }
+
+                  const updatedBatsmen = [...batsmen]
+                  const outIndex = striker
+
+                  updatedBatsmen[outIndex] = {
+                    name: newBatsman.trim(),
+                    runs: 0,
+                    balls: 0,
+                    fours: 0,
+                    sixes: 0,
+                  }
+
+                  setBatsmen(updatedBatsmen)
+                  setShowNewBatsman(false)
+                  setMessage('New batsman added successfully!')
+                }}
+                className="bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-lg font-semibold"
+              >
+                Add Batsman
+              </button>
             </div>
           )}
 
-                  {/* Change Bowler */}
+        </div>
+
+        {/* Batting Scorecard */}
         <div className="bg-white rounded-2xl p-6 mt-8 shadow-sm border">
-          <h3 className="text-xl font-bold mb-4">Change Bowler</h3>
+
+          <h3 className="text-xl font-bold mb-5">
+            Batting Scorecard
+          </h3>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+
+              <thead>
+                <tr className="border-b text-slate-500 text-sm">
+                  <th className="py-3">Batsman</th>
+                  <th>R</th>
+                  <th>B</th>
+                  <th>4s</th>
+                  <th>6s</th>
+                  <th>SR</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {batsmen.map((player, index) => (
+                  <tr key={index} className="border-b">
+
+                    <td className="py-3 font-semibold">
+                      <div className="flex items-center gap-2">
+
+                        <input
+                          type="text"
+                          value={player.name}
+                          onChange={(e) => {
+                            const updatedBatsmen = [...batsmen]
+
+                            updatedBatsmen[index] = {
+                              ...updatedBatsmen[index],
+                              name: e.target.value,
+                            }
+
+                            setBatsmen(updatedBatsmen)
+                          }}
+                          className="w-28 sm:w-36 border border-slate-300 rounded px-2 py-1 text-sm"
+                        />
+
+                        {striker === index && (
+                          <span className="text-green-600 font-bold">
+                            ★
+                          </span>
+                        )}
+
+                      </div>
+                    </td>
+
+                    <td>{player.runs}</td>
+                    <td>{player.balls}</td>
+                    <td>{player.fours}</td>
+                    <td>{player.sixes}</td>
+
+                    <td>
+                      {player.balls === 0
+                        ? '0.00'
+                        : ((player.runs / player.balls) * 100).toFixed(2)}
+                    </td>
+
+                  </tr>
+                ))}
+              </tbody>
+
+            </table>
+          </div>
+        </div>
+
+        {/* Over Completed Message */}
+        {overCompleted && !inningsCompleted && (
+          <div className="bg-yellow-100 border border-yellow-400 rounded-xl p-5 mt-6">
+
+            <h3 className="text-lg font-bold text-yellow-800">
+              Over Completed!
+            </h3>
+
+            <p className="text-yellow-700 mt-2">
+              Please select the next bowler before continuing.
+            </p>
+
+          </div>
+        )}
+
+        {/* Change Bowler */}
+        <div className="bg-white rounded-2xl p-6 mt-8 shadow-sm border">
+
+          <h3 className="text-xl font-bold mb-4">
+            Change Bowler
+          </h3>
 
           <p className="text-slate-600 mb-3">
             Current Bowler: <strong>{bowler.name}</strong>
@@ -640,119 +754,133 @@ const changeBowler = () => {
           <button
             onClick={changeBowler}
             disabled={!overCompleted || inningsCompleted}
-            className="bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-lg font-semibold"
+            className="bg-green-600 hover:bg-green-700 disabled:opacity-40 text-white px-5 py-3 rounded-lg font-semibold"
           >
             Change Bowler
           </button>
+
         </div>
 
-                    {/* Bowler Scorecard */}
-          <div className="bg-white rounded-2xl p-6 mt-8 shadow-sm border">
-            <h3 className="text-xl font-bold mb-5">Bowling Scorecard</h3>
+        {/* Bowling Scorecard */}
+        <div className="bg-white rounded-2xl p-6 mt-8 shadow-sm border">
 
-            <div className="mb-4">
-              <label className="block text-sm font-semibold mb-2">
-                Bowler Name
-              </label>
+          <h3 className="text-xl font-bold mb-5">
+            Bowling Scorecard
+          </h3>
 
-              <input
-                type="text"
-                value={bowler.name}
-                disabled={inningsCompleted}
-                onChange={(e) =>
-                  setBowler({ ...bowler, name: e.target.value })
-                }
-                className="w-full sm:w-64 border border-slate-300 rounded-lg px-4 py-2"
-              />
-            </div>
+          <div className="mb-4">
+            <label className="block text-sm font-semibold mb-2">
+              Bowler Name
+            </label>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="border-b text-slate-500 text-sm">
-                    <th className="py-3">Bowler</th>
-                    <th>Overs</th>
-                    <th>Runs</th>
-                    <th>Maidens</th>
-                    <th>Wickets</th>
-                    <th>Economy</th>
-                  </tr>
-                </thead>
+            <input
+              type="text"
+              value={bowler.name}
+              disabled={inningsCompleted}
+              onChange={(e) =>
+                setBowler({ ...bowler, name: e.target.value })
+              }
+              className="w-full sm:w-64 border border-slate-300 rounded-lg px-4 py-2"
+            />
+          </div>
 
-                              <tbody>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+
+              <thead>
+                <tr className="border-b text-slate-500 text-sm">
+                  <th className="py-3">Bowler</th>
+                  <th>Overs</th>
+                  <th>Runs</th>
+                  <th>Maidens</th>
+                  <th>Wickets</th>
+                  <th>Economy</th>
+                </tr>
+              </thead>
+
+              <tbody>
                 {[...previousBowlers, bowler].map((player, index) => (
                   <tr key={index} className="border-b">
-                    <td className="py-3 font-semibold">{player.name}</td>
+
+                    <td className="py-3 font-semibold">
+                      {player.name}
+                    </td>
+
                     <td>
                       {Math.floor(player.balls / 6)}.{player.balls % 6}
                     </td>
+
                     <td>{player.runs}</td>
-                   <td>{player.maidens || 0}</td>
+                    <td>{player.maidens || 0}</td>
                     <td>{player.wickets}</td>
+
                     <td>
                       {player.balls === 0
                         ? '0.00'
                         : (player.runs / (player.balls / 6)).toFixed(2)}
                     </td>
+
                   </tr>
                 ))}
               </tbody>
-              </table>
-            </div>
-          </div>
 
-          {/* Ball History */}
-          <div className="bg-white rounded-2xl p-6 mt-8 shadow-sm border">
-
-            <h3 className="text-xl font-bold mb-5">
-              Ball By Ball History
-            </h3>
-
-            {history.length === 0 ? (
-              <p className="text-slate-500 text-center py-4">
-                No balls played yet.
-              </p>
-            ) : (
-              <div className="flex flex-wrap gap-3">
-                {history.map((ball, index) => (
-                  <div
-                    key={index}
-                    className="w-12 h-12 rounded-full bg-green-100 text-green-700 font-bold flex items-center justify-center"
-                  >
-                    {ball.label}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Message */}
-          {message && (
-            <p className="text-center text-green-600 font-semibold mt-5">
-              {message}
-            </p>
-          )}
-
-          {/* Undo and Reset */}
-          <div className="flex flex-col sm:flex-row gap-3 mt-8">
-
-            <button
-              onClick={undoLastBall}
-              disabled={history.length === 0}
-              className="flex-1 bg-slate-700 hover:bg-slate-800 disabled:opacity-40 text-white py-3 rounded-lg font-semibold"
-            >
-              Undo Last Ball
-            </button>
-
-            <button
-              onClick={resetInnings}
-              className="flex-1 bg-red-500 hover:bg-red-600 text-white py-3 rounded-lg font-semibold"
-            >
-              Reset Innings
-            </button>
-
+            </table>
           </div>
         </div>
+
+        {/* Ball History */}
+        <div className="bg-white rounded-2xl p-6 mt-8 shadow-sm border">
+
+          <h3 className="text-xl font-bold mb-5">
+            Ball By Ball History
+          </h3>
+
+          {history.length === 0 ? (
+            <p className="text-slate-500 text-center py-4">
+              No balls played yet.
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-3">
+              {history.map((ball, index) => (
+                <div
+                  key={index}
+                  className="w-12 h-12 rounded-full bg-green-100 text-green-700 font-bold flex items-center justify-center"
+                >
+                  {ball.label}
+                </div>
+              ))}
+            </div>
+          )}
+
+        </div>
+
+        {/* Message */}
+        {message && (
+          <p className="text-center text-green-600 font-semibold mt-5">
+            {message}
+          </p>
+        )}
+
+        {/* Undo and Reset */}
+        <div className="flex flex-col sm:flex-row gap-3 mt-8">
+
+          <button
+            onClick={undoLastBall}
+            disabled={history.length === 0}
+            className="flex-1 bg-slate-700 hover:bg-slate-800 disabled:opacity-40 text-white py-3 rounded-lg font-semibold"
+          >
+            Undo Last Ball
+          </button>
+
+          <button
+            onClick={resetInnings}
+            className="flex-1 bg-red-500 hover:bg-red-600 text-white py-3 rounded-lg font-semibold"
+          >
+            Reset Innings
+          </button>
+
+        </div>
+
       </main>
     </div>
   )
