@@ -16,6 +16,7 @@ function LiveScoring() {
   const [wickets, setWickets] = useState(0)
   const [balls, setBalls] = useState(0)
   const [history, setHistory] = useState([])
+  const [fallOfWickets, setFallOfWickets] = useState([])
   const [message, setMessage] = useState('')
 
   const [batsmen, setBatsmen] = useState([
@@ -99,6 +100,7 @@ function LiveScoring() {
         wickets,
         balls,
         batsmen: [...batsmen],
+        fallOfWickets: [...fallOfWickets],
         striker,
         bowler: { ...bowler },
         overCompleted,
@@ -147,6 +149,19 @@ function LiveScoring() {
     setRuns(nextRuns)
     setBalls(nextBalls)
     setWickets(nextWickets)
+
+    // Save Fall of Wickets
+      if (isWicket) {
+        setFallOfWickets((previous) => [
+          ...previous,
+          {
+            wicket: nextWickets,
+            batsman: batsmen[striker].name,
+            score: nextRuns,
+            overs: `${Math.floor(nextBalls / 6)}.${nextBalls % 6}`,
+          },
+        ])
+      }
 
     // Update bowler statistics
     setBowler((previousBowler) => {
@@ -249,6 +264,7 @@ function LiveScoring() {
     setWickets(previous.wickets)
     setBalls(previous.balls)
     setBatsmen(previous.batsmen)
+    setFallOfWickets(previous.fallOfWickets ?? [])
     setStriker(previous.striker)
     setBowler(previous.bowler)
     setOverCompleted(previous.overCompleted ?? false)
@@ -276,6 +292,7 @@ function LiveScoring() {
     setPreviousBowlers([])
     setNextBowlerName('')
     setHistory([])
+    setFallOfWickets([])
 
     setBatsmen([
       { name: 'Batsman 1', runs: 0, balls: 0, fours: 0, sixes: 0 },
@@ -715,6 +732,50 @@ function LiveScoring() {
             </table>
           </div>
         </div>
+        
+
+          {/* Fall of Wickets */}
+          <div className="bg-white rounded-2xl p-6 mt-8 shadow-sm border">
+
+            <h3 className="text-xl font-bold mb-5">
+              Fall of Wickets
+            </h3>
+
+            {fallOfWickets.length === 0 ? (
+              <p className="text-slate-500 text-center py-4">
+                No wickets fallen yet.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left">
+
+                  <thead>
+                    <tr className="border-b text-slate-500 text-sm">
+                      <th className="py-3">Wicket</th>
+                      <th>Batsman</th>
+                      <th>Score</th>
+                      <th>Overs</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {fallOfWickets.map((item, index) => (
+                      <tr key={index} className="border-b">
+                        <td className="py-3 font-semibold">
+                          {item.wicket}
+                        </td>
+                        <td>{item.batsman}</td>
+                        <td>{item.score}</td>
+                        <td>{item.overs}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+
+                </table>
+              </div>
+            )}
+
+          </div>
 
         {/* Over Completed Message */}
         {overCompleted && !inningsCompleted && (
