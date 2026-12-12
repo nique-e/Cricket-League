@@ -17,6 +17,10 @@ function LiveScoring() {
   const [balls, setBalls] = useState(0)
   const [history, setHistory] = useState([])
   const [fallOfWickets, setFallOfWickets] = useState([])
+  const [partnership, setPartnership] = useState({
+      runs: 0,
+      balls: 0,
+    })
   const [message, setMessage] = useState('')
 
   const [batsmen, setBatsmen] = useState([
@@ -101,6 +105,7 @@ function LiveScoring() {
         balls,
         batsmen: [...batsmen],
         fallOfWickets: [...fallOfWickets],
+        partnership: { ...partnership },
         striker,
         bowler: { ...bowler },
         overCompleted,
@@ -150,6 +155,12 @@ function LiveScoring() {
     setBalls(nextBalls)
     setWickets(nextWickets)
 
+        // Update Partnership Score
+    setPartnership((previous) => ({
+      runs: previous.runs + run,
+      balls: previous.balls + (legalBall ? 1 : 0),
+    }))
+
     // Save Fall of Wickets
       if (isWicket) {
         setFallOfWickets((previous) => [
@@ -197,6 +208,14 @@ function LiveScoring() {
     if (isWicket && !isInningsComplete) {
       setShowNewBatsman(true)
       setNewBatsman('')
+    }
+
+    // Start new partnership after wicket
+    if (isWicket) {
+      setPartnership({
+        runs: 0,
+        balls: 0,
+      })
     }
 
     // Rotate strike after completed over
@@ -265,6 +284,12 @@ function LiveScoring() {
     setBalls(previous.balls)
     setBatsmen(previous.batsmen)
     setFallOfWickets(previous.fallOfWickets ?? [])
+
+    setPartnership(previous.partnership ?? {
+        runs: 0,
+        balls: 0,
+      })
+
     setStriker(previous.striker)
     setBowler(previous.bowler)
     setOverCompleted(previous.overCompleted ?? false)
@@ -293,6 +318,11 @@ function LiveScoring() {
     setNextBowlerName('')
     setHistory([])
     setFallOfWickets([])
+
+    setPartnership({
+        runs: 0,
+        balls: 0,
+      })
 
     setBatsmen([
       { name: 'Batsman 1', runs: 0, balls: 0, fours: 0, sixes: 0 },
@@ -776,6 +806,40 @@ function LiveScoring() {
             )}
 
           </div>
+
+
+          {/* Partnership Scorecard */}
+          <div className="bg-white rounded-2xl p-6 mt-8 shadow-sm border">
+
+            <h3 className="text-xl font-bold mb-5">
+              Current Partnership
+            </h3>
+
+            <div className="grid grid-cols-2 gap-4">
+
+              <div className="bg-green-50 rounded-xl p-5 text-center">
+                <p className="text-slate-500 text-sm">
+                  Partnership Runs
+                </p>
+                <h2 className="text-3xl font-bold text-green-700 mt-2">
+                  {partnership.runs}
+                </h2>
+              </div>
+
+              <div className="bg-blue-50 rounded-xl p-5 text-center">
+                <p className="text-slate-500 text-sm">
+                  Partnership Balls
+                </p>
+                <h2 className="text-3xl font-bold text-blue-700 mt-2">
+                  {partnership.balls}
+                </h2>
+              </div>
+
+            </div>
+
+          </div>
+
+
 
         {/* Over Completed Message */}
         {overCompleted && !inningsCompleted && (
