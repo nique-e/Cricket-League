@@ -17,6 +17,14 @@ function LiveScoring() {
   const [balls, setBalls] = useState(0)
   const [history, setHistory] = useState([])
   const [fallOfWickets, setFallOfWickets] = useState([])
+
+  const [extras, setExtras] = useState({
+        wides: 0,
+        noBalls: 0,
+        byes: 0,
+        legByes: 0,
+      })
+
   const [partnership, setPartnership] = useState({
       runs: 0,
       balls: 0,
@@ -106,6 +114,7 @@ function LiveScoring() {
         batsmen: [...batsmen],
         fallOfWickets: [...fallOfWickets],
         partnership: { ...partnership },
+        extras: { ...extras },
         striker,
         bowler: { ...bowler },
         overCompleted,
@@ -149,6 +158,16 @@ function LiveScoring() {
         setStriker((previousStriker) => 1 - previousStriker)
       }
     }
+
+    // Update Extras
+      if (isWide || isNoBall || isBye || isLegBye) {
+        setExtras((previous) => ({
+          wides: previous.wides + (isWide ? run : 0),
+          noBalls: previous.noBalls + (isNoBall ? run : 0),
+          byes: previous.byes + (isBye ? run : 0),
+          legByes: previous.legByes + (isLegBye ? run : 0),
+        }))
+      }
 
     // Update team score
     setRuns(nextRuns)
@@ -290,6 +309,13 @@ function LiveScoring() {
         balls: 0,
       })
 
+      setExtras(previous.extras ?? {
+        wides: 0,
+        noBalls: 0,
+        byes: 0,
+        legByes: 0,
+      })
+
     setStriker(previous.striker)
     setBowler(previous.bowler)
     setOverCompleted(previous.overCompleted ?? false)
@@ -322,6 +348,13 @@ function LiveScoring() {
     setPartnership({
         runs: 0,
         balls: 0,
+      })
+
+      setExtras({
+        wides: 0,
+        noBalls: 0,
+        byes: 0,
+        legByes: 0,
       })
 
     setBatsmen([
@@ -834,11 +867,48 @@ function LiveScoring() {
                   {partnership.balls}
                 </h2>
               </div>
-
             </div>
 
           </div>
 
+            {/* Extras Scorecard */}
+          <div className="bg-white rounded-2xl p-6 mt-8 shadow-sm border">
+
+            <h3 className="text-xl font-bold mb-5">
+              Extras Scorecard
+            </h3>
+
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+
+              <div className="bg-slate-50 rounded-xl p-4 text-center">
+                <p className="text-slate-500 text-sm">Wides</p>
+                <h2 className="text-2xl font-bold">{extras.wides}</h2>
+              </div>
+
+              <div className="bg-slate-50 rounded-xl p-4 text-center">
+                <p className="text-slate-500 text-sm">No Balls</p>
+                <h2 className="text-2xl font-bold">{extras.noBalls}</h2>
+              </div>
+
+              <div className="bg-slate-50 rounded-xl p-4 text-center">
+                <p className="text-slate-500 text-sm">Byes</p>
+                <h2 className="text-2xl font-bold">{extras.byes}</h2>
+              </div>
+
+              <div className="bg-slate-50 rounded-xl p-4 text-center">
+                <p className="text-slate-500 text-sm">Leg Byes</p>
+                <h2 className="text-2xl font-bold">{extras.legByes}</h2>
+              </div>
+
+              <div className="bg-green-50 rounded-xl p-4 text-center">
+                <p className="text-green-700 text-sm">Total Extras</p>
+                <h2 className="text-2xl font-bold text-green-700">
+                  {extras.wides + extras.noBalls + extras.byes + extras.legByes}
+                </h2>
+              </div>
+
+            </div>
+          </div>
 
 
         {/* Over Completed Message */}
