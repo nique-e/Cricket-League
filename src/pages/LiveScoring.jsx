@@ -13,6 +13,22 @@ function LiveScoring() {
   const [battingFirst, setBattingFirst] = useState('Royal Strikers')
 
   const [matchStarted, setMatchStarted] = useState(false)
+  
+  const [innings, setInnings] = useState(1)
+  const [matchCompleted, setMatchCompleted] = useState(false)
+  const [matchResult, setMatchResult] = useState('')
+  const [firstInningsScore, setFirstInningsScore] = useState(null)
+  const target = firstInningsScore !== null
+  ? firstInningsScore + 1
+  : null
+
+  const currentBattingTeam =
+  innings === 1
+    ? battingFirst
+    : battingFirst === team1
+      ? team2
+      : team1
+
   const [wickets, setWickets] = useState(0)
   const [balls, setBalls] = useState(0)
   const [history, setHistory] = useState([])
@@ -100,9 +116,16 @@ function LiveScoring() {
     const nextRuns = runs + run
     const nextBalls = balls + (legalBall ? 1 : 0)
     const nextWickets = wickets + (isWicket ? 1 : 0)
+    const isTargetReached =
+    innings === 2 &&
+    target !== null &&
+    nextRuns >= target
 
-    const isInningsComplete =
-      nextBalls >= totalOvers * 6 || nextWickets >= 10
+  const isInningsComplete =
+  nextBalls >= totalOvers * 6 ||
+  nextWickets >= 10 ||
+  isTargetReached
+
 
     // Save previous state for Undo
     setHistory((previousHistory) => [
@@ -247,7 +270,29 @@ function LiveScoring() {
       setInningsCompleted(true)
       setOverCompleted(false)
       setShowNewBatsman(false)
-      setMessage('INNINGS COMPLETED!')
+
+      if (innings === 1) {
+        setFirstInningsScore(nextRuns)
+        setMessage('FIRST INNINGS COMPLETED!')
+      } else {
+        setMatchCompleted(true)
+
+        if (isTargetReached) {
+          const wicketsRemaining = 10 - nextWickets
+
+          setMatchResult(
+            `${battingFirst === team1 ? team2 : team1} won by ${wicketsRemaining} wickets!`
+          )
+        } else if (nextRuns < firstInningsScore) {
+          setMatchResult(
+            `${battingFirst} won by ${firstInningsScore - nextRuns} runs!`
+          )
+        } else if (nextRuns === firstInningsScore) {
+          setMatchResult('Match Tied!')
+        }
+
+        setMessage('MATCH COMPLETED!')
+      }
     } else if (legalBall && nextBalls % 6 === 0) {
       setOverCompleted(true)
       setMessage('Over completed! Select next bowler.')
@@ -375,6 +420,54 @@ function LiveScoring() {
 
     setMessage('Innings reset.')
   }
+
+          const startSecondInnings = () => {
+        setInnings(2)
+
+        setRuns(0)
+        setWickets(0)
+        setBalls(0)
+
+        setHistory([])
+        setFallOfWickets([])
+        setPreviousBowlers([])
+        setNextBowlerName('')
+
+        setExtras({
+          wides: 0,
+          noBalls: 0,
+          byes: 0,
+          legByes: 0,
+        })
+
+        setPartnership({
+          runs: 0,
+          balls: 0,
+        })
+
+        setBatsmen([
+          { name: 'Batsman 1', runs: 0, balls: 0, fours: 0, sixes: 0 },
+          { name: 'Batsman 2', runs: 0, balls: 0, fours: 0, sixes: 0 },
+        ])
+
+        setStriker(0)
+
+        setBowler({
+          name: 'Bowler 1',
+          runs: 0,
+          wickets: 0,
+          balls: 0,
+          maidens: 0,
+          currentOverRuns: 0,
+        })
+
+        setOverCompleted(false)
+        setInningsCompleted(false)
+        setShowNewBatsman(false)
+        setNewBatsman('')
+
+        setMessage('SECOND INNINGS STARTED!')
+      }
 
   const scoringDisabled =
     !matchStarted ||
@@ -565,6 +658,44 @@ function LiveScoring() {
           </div>
         </div>
 
+        {/* Second Innings Button */}
+        {inningsCompleted && innings === 1 && (
+          <div className="bg-blue-50 border border-blue-300 rounded-xl p-6 mt-6 text-center">
+
+            <h3 className="text-xl font-bold text-blue-800">
+              First Innings Completed!
+            </h3>
+
+            <p className="text-blue-700 mt-2">
+              First Innings Score: {firstInningsScore}
+            </p>
+
+            <p className="text-blue-700 mt-2">
+              Target: {target}
+            </p>
+
+            <button
+              onClick={startSecondInnings}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-bold mt-4"
+            >
+              Start Second Innings
+            </button>
+
+          </div>
+        )}
+
+        {/* Match Result */}
+        {matchCompleted && (
+          <div className="bg-green-50 border border-green-300 rounded-xl p-6 mt-6 text-center">
+            <h3 className="text-xl font-bold text-green-800">
+              Match Completed!
+            </h3>
+            <p className="text-green-700 font-semibold mt-2">
+              {matchResult}
+            </p>
+          </div>
+        )}
+
         {/* Main Score */}
         <div className="bg-slate-950 text-white rounded-2xl p-8 text-center shadow-lg">
           <p className="text-green-400 font-semibold">
@@ -572,8 +703,14 @@ function LiveScoring() {
           </p>
 
           <p className="text-white mt-3">
-            Batting First: {battingFirst}
+           Batting: {currentBattingTeam}
           </p>
+
+          {innings === 2 && (
+              <p className="text-yellow-400 font-semibold mt-3">
+                Target: {target}
+              </p>
+            )}
 
           <div className="text-5xl font-extrabold mt-5">
             {runs}/{wickets}
@@ -587,6 +724,25 @@ function LiveScoring() {
             Demo scoring panel
           </p>
         </div>
+
+        {/* Match Result */}
+        {matchCompleted && (
+          <div className="bg-green-50 border border-green-300 rounded-xl p-6 mt-6 text-center">
+
+            <h2 className="text-2xl font-bold text-green-800">
+              MATCH RESULT
+            </h2>
+
+            <p className="text-xl font-semibold text-green-700 mt-3">
+              {matchResult}
+            </p>
+
+            <p className="text-slate-600 mt-2">
+              Final Score: {runs}/{wickets}
+            </p>
+
+          </div>
+        )}
 
         {/* Statistics */}
         <div className="grid grid-cols-3 gap-4 mt-6">
@@ -1080,5 +1236,6 @@ function LiveScoring() {
     </div>
   )
 }
+
 
 export default LiveScoring
