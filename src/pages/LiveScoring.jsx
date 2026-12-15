@@ -72,19 +72,36 @@ function LiveScoring() {
 
   const overs = `${Math.floor(balls / 6)}.${balls % 6}`
 
-  // Toss decision
-  const handleTossDecision = (decision) => {
-    setTossDecision(decision)
+   // Current Run Rate
+      const currentRunRate =
+        balls === 0 ? '0.00' : ((runs / balls) * 6).toFixed(2)
 
-    if (decision === 'bat') {
-      setBattingFirst(tossWinner)
-    } else {
-      setBattingFirst(tossWinner === team1 ? team2 : team1)
-    }
-  }
+      // Required Run Rate
+      const runsRequired =
+        innings === 2 && target !== null
+          ? Math.max(target - runs, 0)
+          : 0
+
+      const remainingBalls = Math.max(totalOvers * 6 - balls, 0)
+
+      const requiredRunRate =
+        innings === 2 && remainingBalls > 0
+          ? ((runsRequired / remainingBalls) * 6).toFixed(2)
+          : '0.00'
+
+        // Toss decision
+        const handleTossDecision = (decision) => {
+          setTossDecision(decision)
+
+          if (decision === 'bat') {
+            setBattingFirst(tossWinner)
+          } else {
+            setBattingFirst(tossWinner === team1 ? team2 : team1)
+          }
+        }
 
   // Add runs, extras and wickets
-  const addBall = (run, type = 'normal') => {
+    const addBall = (run, type = 'normal') => {
     if (!matchStarted) {
       setMessage('Please start the match first!')
       return
@@ -374,11 +391,26 @@ function LiveScoring() {
 
   // Reset innings
   const resetInnings = () => {
-    if (!window.confirm('Are you sure you want to reset this innings?')) {
+        if (!window.confirm('Are you sure you want to reset the entire match?')) {
       return
     }
 
     setRuns(0)
+    setMatchStarted(false)
+    setInnings(1)
+    setMatchCompleted(false)
+    setMatchResult('')
+    setFirstInningsScore(null)
+
+    setBattingFirst(
+      tossDecision === 'bat'
+        ? tossWinner
+        : tossWinner === team1
+          ? team2
+          : team1
+    )
+
+
     setWickets(0)
     setBalls(0)
     setOverCompleted(false)
@@ -706,11 +738,11 @@ function LiveScoring() {
            Batting: {currentBattingTeam}
           </p>
 
-          {innings === 2 && (
-              <p className="text-yellow-400 font-semibold mt-3">
-                Target: {target}
-              </p>
-            )}
+          {innings === 2 && firstInningsScore !== null && (
+                <p className="text-yellow-400 font-semibold mt-3">
+                  Target: {target}
+                </p>
+              )}
 
           <div className="text-5xl font-extrabold mt-5">
             {runs}/{wickets}
@@ -743,6 +775,40 @@ function LiveScoring() {
 
           </div>
         )}
+
+        {/* Run Rate Statistics */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6">
+
+          <div className="bg-white rounded-xl p-5 text-center shadow-sm">
+            <p className="text-slate-500 text-sm">Current Run Rate</p>
+            <h3 className="text-2xl font-bold mt-2 text-green-600">
+              {currentRunRate}
+            </h3>
+          </div>
+
+          <div className="bg-white rounded-xl p-5 text-center shadow-sm">
+            <p className="text-slate-500 text-sm">Required Run Rate</p>
+            <h3 className="text-2xl font-bold mt-2 text-blue-600">
+              {innings === 2 ? requiredRunRate : '-'}
+            </h3>
+          </div>
+
+          <div className="bg-white rounded-xl p-5 text-center shadow-sm">
+            <p className="text-slate-500 text-sm">Runs Required</p>
+            <h3 className="text-2xl font-bold mt-2">
+              {innings === 2 ? runsRequired : '-'}
+            </h3>
+          </div>
+
+          <div className="bg-white rounded-xl p-5 text-center shadow-sm">
+            <p className="text-slate-500 text-sm">Balls Remaining</p>
+            <h3 className="text-2xl font-bold mt-2">
+              {innings === 2 ? remainingBalls : '-'}
+            </h3>
+          </div>
+
+        </div>
+        
 
         {/* Statistics */}
         <div className="grid grid-cols-3 gap-4 mt-6">
@@ -1227,7 +1293,7 @@ function LiveScoring() {
             onClick={resetInnings}
             className="flex-1 bg-red-500 hover:bg-red-600 text-white py-3 rounded-lg font-semibold"
           >
-            Reset Innings
+            Reset Match
           </button>
 
         </div>
