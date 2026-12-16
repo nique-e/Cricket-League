@@ -18,7 +18,11 @@ function LiveScoring() {
   const [matchCompleted, setMatchCompleted] = useState(false)
   const [matchResult, setMatchResult] = useState('')
   const [firstInningsScore, setFirstInningsScore] = useState(null)
+
+  const [firstInningsWickets, setFirstInningsWickets] = useState(0)
+  const [firstInningsBalls, setFirstInningsBalls] = useState(0)
   const target = firstInningsScore !== null
+
   ? firstInningsScore + 1
   : null
 
@@ -288,10 +292,13 @@ function LiveScoring() {
       setOverCompleted(false)
       setShowNewBatsman(false)
 
-      if (innings === 1) {
-        setFirstInningsScore(nextRuns)
-        setMessage('FIRST INNINGS COMPLETED!')
-      } else {
+     if (innings === 1) {
+          setFirstInningsScore(nextRuns)
+          setFirstInningsWickets(nextWickets)
+          setFirstInningsBalls(nextBalls)
+
+          setMessage('FIRST INNINGS COMPLETED!')
+        }else {
         setMatchCompleted(true)
 
         if (isTargetReached) {
@@ -401,6 +408,8 @@ function LiveScoring() {
     setMatchCompleted(false)
     setMatchResult('')
     setFirstInningsScore(null)
+    setFirstInningsWickets(0)
+    setFirstInningsBalls(0)
 
     setBattingFirst(
       tossDecision === 'bat'
@@ -768,9 +777,14 @@ function LiveScoring() {
             <p className="text-xl font-semibold text-green-700 mt-3">
               {matchResult}
             </p>
+             
+             <p className="text-slate-600 mt-3">
+                First Innings: {firstInningsScore}/{firstInningsWickets}
+                ({Math.floor(firstInningsBalls / 6)}.{firstInningsBalls % 6} Overs)
+              </p>
 
-            <p className="text-slate-600 mt-2">
-              Final Score: {runs}/{wickets}
+            <p className="text-slate-600 mt-3">
+            Second Innings: {runs}/{wickets} ({overs} Overs)
             </p>
 
           </div>
