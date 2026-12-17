@@ -778,15 +778,15 @@ function LiveScoring() {
               {matchResult}
             </p>
              
-             <p className="text-slate-600 mt-3">
-                First Innings: {firstInningsScore}/{firstInningsWickets}
+            <p className="text-slate-600 mt-3">
+                First Innings ({battingFirst}): {firstInningsScore}/{firstInningsWickets}
                 ({Math.floor(firstInningsBalls / 6)}.{firstInningsBalls % 6} Overs)
               </p>
 
-            <p className="text-slate-600 mt-3">
-            Second Innings: {runs}/{wickets} ({overs} Overs)
-            </p>
-
+          <p className="text-slate-600 mt-3">
+            Second Innings ({battingFirst === team1 ? team2 : team1}): {runs}/{wickets} ({overs} Overs)
+          </p>
+          
           </div>
         )}
 
