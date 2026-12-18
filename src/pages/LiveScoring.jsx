@@ -56,6 +56,11 @@ function LiveScoring() {
     { name: 'Batsman 2', runs: 0, balls: 0, fours: 0, sixes: 0 },
   ])
 
+  const [allPlayers, setAllPlayers] = useState([
+      { name: 'Batsman 1', team: '' },
+      { name: 'Batsman 2', team: '' },
+    ])
+
   const [striker, setStriker] = useState(0)
   const [newBatsman, setNewBatsman] = useState('')
   const [showNewBatsman, setShowNewBatsman] = useState(false)
@@ -948,6 +953,15 @@ function LiveScoring() {
                   }
 
                   setBatsmen(updatedBatsmen)
+
+                  setAllPlayers((previousPlayers) => [
+                      ...previousPlayers,
+                      {
+                        name: newBatsman.trim(),
+                        team: currentBattingTeam,
+                      },
+                    ])
+                    
                   setShowNewBatsman(false)
                   setMessage('New batsman added successfully!')
                 }}
