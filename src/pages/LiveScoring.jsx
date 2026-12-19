@@ -56,9 +56,9 @@ function LiveScoring() {
     { name: 'Batsman 2', runs: 0, balls: 0, fours: 0, sixes: 0 },
   ])
 
-  const [allPlayers, setAllPlayers] = useState([
-      { name: 'Batsman 1', team: '' },
-      { name: 'Batsman 2', team: '' },
+    const [allPlayers, setAllPlayers] = useState([
+      { name: 'Batsman 1', team: 'Royal Strikers' },
+      { name: 'Batsman 2', team: 'Royal Strikers' },
     ])
 
   const [striker, setStriker] = useState(0)
@@ -352,6 +352,14 @@ function LiveScoring() {
       { ...bowler },
     ])
 
+    setAllPlayers((previousPlayers) => [
+      ...previousPlayers,
+      {
+        name: nextBowlerName.trim(),
+        team: currentBattingTeam === team1 ? team2 : team1,
+      },
+    ])
+
     setBowler({
       name: nextBowlerName.trim(),
       runs: 0,
@@ -452,6 +460,23 @@ function LiveScoring() {
       { name: 'Batsman 1', runs: 0, balls: 0, fours: 0, sixes: 0 },
       { name: 'Batsman 2', runs: 0, balls: 0, fours: 0, sixes: 0 },
     ])
+   
+    setAllPlayers((previousPlayers) => [
+  ...previousPlayers,
+  {
+    name: 'Batsman 1',
+    team: battingFirst === team1 ? team2 : team1,
+  },
+  {
+    name: 'Batsman 2',
+    team: battingFirst === team1 ? team2 : team1,
+  },
+  {
+    name: 'Bowler 1',
+    team: battingFirst,
+  },
+])
+
 
     setStriker(0)
 
@@ -688,6 +713,15 @@ function LiveScoring() {
                     alert('Please enter two different team names.')
                     return
                   }
+
+                 setAllPlayers([
+                { name: 'Batsman 1', team: battingFirst },
+                { name: 'Batsman 2', team: battingFirst },
+                {
+                  name: bowler.name,
+                  team: battingFirst === team1 ? team2 : team1,
+                },
+              ])
 
                   setMatchStarted(true)
                   setMessage('Match started!')
