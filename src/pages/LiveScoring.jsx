@@ -60,6 +60,7 @@ function LiveScoring() {
       { name: 'Batsman 1', team: 'Royal Strikers' },
       { name: 'Batsman 2', team: 'Royal Strikers' },
     ])
+    const [playerOfTheMatch, setPlayerOfTheMatch] = useState('')
 
   const [striker, setStriker] = useState(0)
   const [newBatsman, setNewBatsman] = useState('')
@@ -764,15 +765,48 @@ function LiveScoring() {
           </div>
         )}
 
-        {/* Match Result */}
+       {/* Match Result */}
         {matchCompleted && (
           <div className="bg-green-50 border border-green-300 rounded-xl p-6 mt-6 text-center">
+
             <h3 className="text-xl font-bold text-green-800">
               Match Completed!
             </h3>
+
             <p className="text-green-700 font-semibold mt-2">
               {matchResult}
             </p>
+
+            {/* Player of the Match */}
+            <div className="mt-6">
+              <h3 className="text-lg font-bold text-green-800">
+                Player of the Match
+              </h3>
+
+              <select
+                value={playerOfTheMatch}
+                onChange={(e) => setPlayerOfTheMatch(e.target.value)}
+                className="mt-3 w-full sm:w-72 border border-green-300 rounded-lg px-4 py-2"
+              >
+                <option value="">Select Player</option>
+
+                {allPlayers.map((player, index) => (
+                  <option
+                    key={index}
+                    value={`${player.name} (${player.team})`}
+                  >
+                    {player.name} - {player.team}
+                  </option>
+                ))}
+              </select>
+
+              {playerOfTheMatch && (
+                <p className="mt-3 font-semibold text-green-800">
+                  Player of the Match: {playerOfTheMatch}
+                </p>
+              )}
+            </div>
+
           </div>
         )}
 
@@ -1039,16 +1073,28 @@ function LiveScoring() {
                         <input
                           type="text"
                           value={player.name}
-                          onChange={(e) => {
+                         onChange={(e) => {
+                            const updatedName = e.target.value
+                            const oldName = batsmen[index].name
+
                             const updatedBatsmen = [...batsmen]
 
                             updatedBatsmen[index] = {
                               ...updatedBatsmen[index],
-                              name: e.target.value,
+                              name: updatedName,
                             }
 
                             setBatsmen(updatedBatsmen)
+
+                            setAllPlayers((previousPlayers) =>
+                              previousPlayers.map((player) =>
+                                player.name === oldName && player.team === currentBattingTeam
+                                  ? { ...player, name: updatedName }
+                                  : player
+                              )
+                            )
                           }}
+
                           className="w-28 sm:w-36 border border-slate-300 rounded px-2 py-1 text-sm"
                         />
 
@@ -1256,9 +1302,22 @@ function LiveScoring() {
               type="text"
               value={bowler.name}
               disabled={inningsCompleted}
-              onChange={(e) =>
-                setBowler({ ...bowler, name: e.target.value })
-              }
+            onChange={(e) => {
+                  const updatedName = e.target.value
+                  const oldName = bowler.name
+
+                  setBowler({ ...bowler, name: updatedName })
+
+                  setAllPlayers((previousPlayers) =>
+                    previousPlayers.map((player) =>
+                      player.name === oldName &&
+                      player.team === (currentBattingTeam === team1 ? team2 : team1)
+                        ? { ...player, name: updatedName }
+                        : player
+                    )
+                  )
+                }}
+
               className="w-full sm:w-64 border border-slate-300 rounded-lg px-4 py-2"
             />
           </div>
