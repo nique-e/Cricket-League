@@ -38,12 +38,8 @@ function Footer() {
         {/* Footer Bottom */}
         <div className="border-t border-slate-800 mt-12 pt-6 text-center">
 
-          <p className="text-slate-400 text-sm">
-            Developed by <span className="text-green-400 font-semibold">Nitesh Mule</span>
-          </p>
-
           <p className="text-slate-400 text-sm mt-2">
-            Made with <span className="text-red-500">❤️</span> in Maharashtra
+            Made with <span className="text-red-500">❤️</span> in Maharashtra 
           </p>
 
           <p className="text-slate-500 text-xs mt-3">
