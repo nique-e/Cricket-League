@@ -60,7 +60,7 @@ function LiveScoring() {
       { name: 'Batsman 1', team: 'Royal Strikers' },
       { name: 'Batsman 2', team: 'Royal Strikers' },
     ])
-    const [playerOfTheMatch, setPlayerOfTheMatch] = useState('')
+    const [playerPerformances, setPlayerPerformances] = useState([])
 
   const [striker, setStriker] = useState(0)
   const [newBatsman, setNewBatsman] = useState('')
@@ -162,6 +162,7 @@ function LiveScoring() {
         wickets,
         balls,
         batsmen: [...batsmen],
+        playerPerformances: [...playerPerformances],
         fallOfWickets: [...fallOfWickets],
         partnership: { ...partnership },
         extras: { ...extras },
@@ -185,24 +186,73 @@ function LiveScoring() {
       },
     ])
 
-    // Update batsman score
+    // Update batsman score and batting performance
     if (!isWide) {
+      const currentBatsman = batsmen[striker]
+
+      const batsmanRuns =
+        isWicket || isBye || isLegBye || isNoBall ? 0 : run
+
+      const batsmanFour =
+        run === 4 && !isWicket && !isBye && !isLegBye && !isNoBall ? 1 : 0
+
+      const batsmanSix =
+        run === 6 && !isWicket && !isBye && !isLegBye && !isNoBall ? 1 : 0
+
       setBatsmen((previousBatsmen) =>
         previousBatsmen.map((player, index) => {
           if (index !== striker) return player
-
-          const batsmanRuns =
-            isWicket || isBye || isLegBye || isNoBall ? 0 : run
 
           return {
             ...player,
             runs: player.runs + batsmanRuns,
             balls: player.balls + 1,
-            fours: player.fours + (run === 4 && !isWicket && !isBye && !isLegBye && !isNoBall ? 1 : 0),
-            sixes: player.sixes + (run === 6 && !isWicket && !isBye && !isLegBye && !isNoBall ? 1 : 0),
+            fours: player.fours + batsmanFour,
+            sixes: player.sixes + batsmanSix,
           }
         })
       )
+
+      setPlayerPerformances((previous) => {
+        const existingIndex = previous.findIndex(
+          (player) =>
+            player.name === currentBatsman.name &&
+            player.team === currentBattingTeam &&
+            player.innings === innings
+        )
+
+        const existingPerformance =
+          existingIndex !== -1
+            ? previous[existingIndex]
+            : {
+                name: currentBatsman.name,
+                team: currentBattingTeam,
+                innings,
+                runs: 0,
+                balls: 0,
+                fours: 0,
+                sixes: 0,
+                wickets: 0,
+                bowlingRuns: 0,
+                bowlingBalls: 0,
+              }
+
+        const updatedPerformance = {
+          ...existingPerformance,
+          runs: existingPerformance.runs + batsmanRuns,
+          balls: existingPerformance.balls + 1,
+          fours: existingPerformance.fours + batsmanFour,
+          sixes: existingPerformance.sixes + batsmanSix,
+        }
+
+        if (existingIndex !== -1) {
+          return previous.map((player, index) =>
+            index === existingIndex ? updatedPerformance : player
+          )
+        }
+
+        return [...previous, updatedPerformance]
+      })
 
       if (!isWicket && !isNoBall && run % 2 === 1) {
         setStriker((previousStriker) => 1 - previousStriker)
@@ -271,6 +321,55 @@ function LiveScoring() {
           previousBowler.maidens +
           (overFinished && nextOverRuns === 0 ? 1 : 0),
       }
+    })
+
+    // Save bowling performance for Player of the Match calculation
+    const bowlingTeam = currentBattingTeam === team1 ? team2 : team1
+    const bowlerRunsConceded =
+      isBye || isLegBye
+        ? 0
+        : (isWide || isNoBall ? 0 : run) + (isWide || isNoBall ? 1 : 0)
+
+    setPlayerPerformances((previous) => {
+      const existingIndex = previous.findIndex(
+        (player) =>
+          player.name === bowler.name &&
+          player.team === bowlingTeam &&
+          player.innings === innings
+      )
+
+      const existingPerformance =
+        existingIndex !== -1
+          ? previous[existingIndex]
+          : {
+              name: bowler.name,
+              team: bowlingTeam,
+              innings,
+              runs: 0,
+              balls: 0,
+              fours: 0,
+              sixes: 0,
+              wickets: 0,
+              bowlingRuns: 0,
+              bowlingBalls: 0,
+            }
+
+      const updatedPerformance = {
+        ...existingPerformance,
+        wickets: existingPerformance.wickets + (isWicket ? 1 : 0),
+        bowlingRuns:
+          existingPerformance.bowlingRuns + bowlerRunsConceded,
+        bowlingBalls:
+          existingPerformance.bowlingBalls + (legalBall ? 1 : 0),
+      }
+
+      if (existingIndex !== -1) {
+        return previous.map((player, index) =>
+          index === existingIndex ? updatedPerformance : player
+        )
+      }
+
+      return [...previous, updatedPerformance]
     })
 
     // Ask for new batsman after a wicket
@@ -385,6 +484,7 @@ function LiveScoring() {
     setWickets(previous.wickets)
     setBalls(previous.balls)
     setBatsmen(previous.batsmen)
+    setPlayerPerformances(previous.playerPerformances ?? [])
     setFallOfWickets(previous.fallOfWickets ?? [])
 
     setPartnership(previous.partnership ?? {
@@ -456,6 +556,8 @@ function LiveScoring() {
         byes: 0,
         legByes: 0,
       })
+
+      setPlayerPerformances([])
 
     setBatsmen([
       { name: 'Batsman 1', runs: 0, balls: 0, fours: 0, sixes: 0 },
@@ -540,6 +642,44 @@ function LiveScoring() {
 
         setMessage('SECOND INNINGS STARTED!')
       }
+
+  // Calculate Player of the Match from both innings' batting and bowling records.
+  const playerOfTheMatchCandidates = Object.values(
+    playerPerformances.reduce((players, performance) => {
+      const key = `${performance.name}__${performance.team}`
+
+      if (!players[key]) {
+        players[key] = {
+          name: performance.name,
+          team: performance.team,
+          runs: 0,
+          balls: 0,
+          fours: 0,
+          sixes: 0,
+          wickets: 0,
+          bowlingRuns: 0,
+          bowlingBalls: 0,
+        }
+      }
+
+      players[key].runs += performance.runs
+      players[key].balls += performance.balls
+      players[key].fours += performance.fours
+      players[key].sixes += performance.sixes
+      players[key].wickets += performance.wickets
+      players[key].bowlingRuns += performance.bowlingRuns
+      players[key].bowlingBalls += performance.bowlingBalls
+
+      return players
+    }, {})
+  )
+
+  const playerOfTheMatchWinner = playerOfTheMatchCandidates
+    .map((player) => ({
+      ...player,
+      points: player.runs + player.wickets * 25 - player.bowlingRuns * 0.5,
+    }))
+    .sort((a, b) => b.points - a.points)[0]
 
   const scoringDisabled =
     !matchStarted ||
@@ -777,36 +917,39 @@ function LiveScoring() {
               {matchResult}
             </p>
 
-            {/* Player of the Match */}
+            {/* Automatic Player of the Match */}
             <div className="mt-6">
               <h3 className="text-lg font-bold text-green-800">
                 Player of the Match
               </h3>
 
-              <select
-                value={playerOfTheMatch}
-                onChange={(e) => setPlayerOfTheMatch(e.target.value)}
-                className="mt-3 w-full sm:w-72 border border-green-300 rounded-lg px-4 py-2"
-              >
-                <option value="">Select Player</option>
-
-                {allPlayers.map((player, index) => (
-                  <option
-                    key={index}
-                    value={`${player.name} (${player.team})`}
-                  >
-                    {player.name} - {player.team}
-                  </option>
-                ))}
-              </select>
-
-              {playerOfTheMatch && (
-                <p className="mt-3 font-semibold text-green-800">
-                  Player of the Match: {playerOfTheMatch}
+              {playerOfTheMatchWinner ? (
+                <>
+                  <p className="mt-3 text-xl font-bold text-green-800">
+                    {playerOfTheMatchWinner.name}
+                  </p>
+                  <p className="text-sm text-green-700">
+                    {playerOfTheMatchWinner.team}
+                  </p>
+                  <p className="mt-2 text-sm text-slate-600">
+                    {playerOfTheMatchWinner.runs} runs,{" "}
+                    {playerOfTheMatchWinner.wickets} wickets
+                  </p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Performance points: {playerOfTheMatchWinner.points.toFixed(1)}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-3 text-sm text-slate-600">
+                  No player performance data is available.
                 </p>
               )}
-            </div>
 
+              <p className="text-xs text-slate-500 mt-2">
+                Calculation: runs + (wickets × 25) − (bowling runs × 0.5).
+                This is a project scoring rule, not an official cricket formula.
+              </p>
+            </div>
           </div>
         )}
 
