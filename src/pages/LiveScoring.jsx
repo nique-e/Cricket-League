@@ -675,10 +675,46 @@ function LiveScoring() {
   )
 
   const playerOfTheMatchWinner = playerOfTheMatchCandidates
-    .map((player) => ({
-      ...player,
-      points: player.runs + player.wickets * 25 - player.bowlingRuns * 0.5,
-    }))
+    .map((player) => {
+      // Batting strike rate = runs per 100 balls faced.
+      const strikeRate =
+        player.balls > 0
+          ? (player.runs / player.balls) * 100
+          : 0
+
+      // Bowling economy = runs conceded per 6 legal balls.
+      const economy =
+        player.bowlingBalls > 0
+          ? player.bowlingRuns / (player.bowlingBalls / 6)
+          : 0
+
+      // Give bonuses only when there is a meaningful sample size.
+      const strikeRateBonus =
+        player.balls >= 10
+          ? Math.max(0, (strikeRate - 100) * 0.1)
+          : 0
+
+      const economyBonus =
+        player.bowlingBalls >= 12
+          ? Math.max(0, (8 - economy) * 2)
+          : 0
+
+      const points =
+        player.runs +
+        player.wickets * 25 +
+        strikeRateBonus +
+        economyBonus -
+        player.bowlingRuns * 0.5
+
+      return {
+        ...player,
+        strikeRate,
+        economy,
+        strikeRateBonus,
+        economyBonus,
+        points,
+      }
+    })
     .sort((a, b) => b.points - a.points)[0]
 
   const scoringDisabled =
@@ -931,12 +967,52 @@ function LiveScoring() {
                   <p className="text-sm text-green-700">
                     {playerOfTheMatchWinner.team}
                   </p>
-                  <p className="mt-2 text-sm text-slate-600">
-                    {playerOfTheMatchWinner.runs} runs,{" "}
-                    {playerOfTheMatchWinner.wickets} wickets
-                  </p>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Performance points: {playerOfTheMatchWinner.points.toFixed(1)}
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-4">
+                    <div className="bg-white rounded-lg p-3">
+                      <p className="text-xs text-slate-500">Runs</p>
+                      <p className="text-lg font-bold text-slate-800">
+                        {playerOfTheMatchWinner.runs}
+                      </p>
+                    </div>
+
+                    <div className="bg-white rounded-lg p-3">
+                      <p className="text-xs text-slate-500">Wickets</p>
+                      <p className="text-lg font-bold text-slate-800">
+                        {playerOfTheMatchWinner.wickets}
+                      </p>
+                    </div>
+
+                    <div className="bg-white rounded-lg p-3">
+                      <p className="text-xs text-slate-500">Strike Rate</p>
+                      <p className="text-lg font-bold text-slate-800">
+                        {playerOfTheMatchWinner.strikeRate.toFixed(2)}
+                      </p>
+                    </div>
+
+                    <div className="bg-white rounded-lg p-3">
+                      <p className="text-xs text-slate-500">Economy</p>
+                      <p className="text-lg font-bold text-slate-800">
+                        {playerOfTheMatchWinner.economy.toFixed(2)}
+                      </p>
+                    </div>
+
+                    <div className="bg-white rounded-lg p-3">
+                      <p className="text-xs text-slate-500">Fours</p>
+                      <p className="text-lg font-bold text-slate-800">
+                        {playerOfTheMatchWinner.fours}
+                      </p>
+                    </div>
+
+                    <div className="bg-white rounded-lg p-3">
+                      <p className="text-xs text-slate-500">Sixes</p>
+                      <p className="text-lg font-bold text-slate-800">
+                        {playerOfTheMatchWinner.sixes}
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="text-sm font-semibold text-green-700 mt-4">
+                    Performance Points: {playerOfTheMatchWinner.points.toFixed(2)}
                   </p>
                 </>
               ) : (
@@ -946,8 +1022,10 @@ function LiveScoring() {
               )}
 
               <p className="text-xs text-slate-500 mt-2">
-                Calculation: runs + (wickets × 25) − (bowling runs × 0.5).
-                This is a project scoring rule, not an official cricket formula.
+                Points = runs + (wickets × 25) + strike rate bonus + economy bonus
+                − (bowling runs × 0.5). Strike rate bonus applies after 10 balls;
+                economy bonus applies after 12 legal balls. This is a custom
+                project scoring rule, not an official cricket formula.
               </p>
             </div>
           </div>
