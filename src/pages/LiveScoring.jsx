@@ -985,14 +985,18 @@ function LiveScoring() {
                     <div className="bg-white rounded-lg p-3">
                       <p className="text-xs text-slate-500">Strike Rate</p>
                       <p className="text-lg font-bold text-slate-800">
-                        {playerOfTheMatchWinner.strikeRate.toFixed(2)}
+                        {playerOfTheMatchWinner.balls > 0
+                          ? playerOfTheMatchWinner.strikeRate.toFixed(2)
+                          : "Did Not Bat"}
                       </p>
                     </div>
 
                     <div className="bg-white rounded-lg p-3">
                       <p className="text-xs text-slate-500">Economy</p>
                       <p className="text-lg font-bold text-slate-800">
-                        {playerOfTheMatchWinner.economy.toFixed(2)}
+                       {playerOfTheMatchWinner.bowlingBalls > 0
+                        ? playerOfTheMatchWinner.economy.toFixed(2)
+                        : "Not Bowled"}
                       </p>
                     </div>
 
